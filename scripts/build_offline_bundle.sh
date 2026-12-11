@@ -27,6 +27,4 @@ python3 -m pip download "$ROOT" \
   -d "$OUT/wheels"
 tar -C "$ROOT/dist" -czf "$ROOT/dist/plc-bench-offline.tar.gz" plc-bench-offline
 echo "Wrote $ROOT/dist/plc-bench-offline.tar.gz"
-echo "Before you disconnect, pull the local model this agent will use:"
-echo "  ollama pull qwen2.5-coder:7b"
-echo "On the air-gapped machine: unpack the archive, then run scripts/install_mac.sh or scripts/install_linux.sh"
+echo "Standalone bundle. No model runtime. Copy it to the air-gapped machine and run scripts/install_mac.sh or scripts/install_linux.sh"

@@ -14,7 +14,7 @@ from bench.store import Store
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         prog="bench",
-        description="Bird Dog, a local read-only data center PLC agent.",
+        description="Bird Dog, standalone read-only PLC diagnostics.",
     )
     parser.add_argument("command", nargs="?", default="serve", choices=["serve", "mcp", "load"])
     parser.add_argument("path", nargs="?", help="Program export for `bench load`")

@@ -15,6 +15,4 @@ $zip = Join-Path $root "dist\plc-bench-offline.zip"
 if (Test-Path $zip) { Remove-Item -Force $zip }
 Compress-Archive -Path $out -DestinationPath $zip
 Write-Host "Wrote $zip"
-Write-Host "Before you disconnect, pull the local model this agent will use:"
-Write-Host "  ollama pull qwen2.5-coder:7b"
-Write-Host "On the air-gapped PC: unpack the archive, then run scripts\install_win.ps1"
+Write-Host "Standalone bundle. No model runtime. On the air-gapped PC, unpack the archive and run scripts\install_win.ps1"

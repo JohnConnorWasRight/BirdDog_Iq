@@ -130,7 +130,7 @@ class ToolGateway:
         payload = args or {}
         if name not in ALLOW:
             self.store.audit(name, payload, False, "refused")
-            raise ToolError("That tool is not available. This agent only reads.")
+            raise ToolError("That tool is not available. Bird Dog only reads.")
         now = time.monotonic()
         hits = self._hits[name]
         while hits and now - hits[0] > self.window:
@@ -173,7 +173,7 @@ class ToolGateway:
             return self._read_tags(project, args.get("tags"))
         if name == "query_tag_history":
             return self._history(args)
-        raise ToolError("That tool is not available. This agent only reads.")
+        raise ToolError("That tool is not available. Bird Dog only reads.")
 
     def _list_tags(self, project: Project) -> dict:
         latest = self.store.latest_map(project)

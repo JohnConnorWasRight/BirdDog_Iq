@@ -1,266 +1,512 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark" data-contrast="off">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Bird Dog</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2314171a' stroke='%233dde7a'/%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2314171a' stroke='%233dde7a'/%3E%3C/svg%3E" />
+  <script>
+    (function () {
+      try {
+        var theme = localStorage.getItem("birddog.theme");
+        var contrast = localStorage.getItem("birddog.contrast");
+        if (theme === "light" || theme === "dark") document.documentElement.setAttribute("data-theme", theme);
+        if (contrast === "on") document.documentElement.setAttribute("data-contrast", "on");
+      } catch (error) { /* keep the default theme */ }
+    })();
+  </script>
   <style>
-    /* carbon-fiber weave: matte black base, graphite panels, gunmetal edges */
+    /* carbon-fiber: matte charcoal field console. Dark mode stays flat and precise. */
     :root {
       color-scheme: dark;
-      --void: #050505;
-      --ink: #f4f7f8;
-      --muted: #a8b1b9;
-      --dim: #7d868e;
-      --graphite: #14171a;
-      --graphite-2: #1b2024;
-      --line: rgba(190, 198, 206, 0.34);
-      --metal: #c5ced6;
+      --bg: #121416;
+      --bg-2: #1b2024;
+      --bg-3: #0e1113;
+      --ink: #e8edf0;
+      --muted: #b4bec6;
+      --dim: #9aa6af;
+      --line: #3d474f;
       --green: #3dde7a;
+      --green-ink: #e9fff2;
+      --green-bg: #143224;
       --amber: #f0b429;
-      --red: #ff4d4d;
-      --green-dim: rgba(61, 222, 122, 0.14);
-      --amber-dim: rgba(240, 180, 41, 0.14);
-      --red-dim: rgba(255, 77, 77, 0.14);
+      --amber-bg: #3a2c0c;
+      --red: #ff5c5c;
+      --red-bg: #3a1616;
+      --focus: #9fd0ff;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      --bar: 4.6rem;
+    }
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg: #e4ded2;
+      --bg-2: #f7f4ee;
+      --bg-3: #ece7de;
+      --ink: #1a1814;
+      --muted: #3c433e;
+      --dim: #4e5752;
+      --line: #7d776c;
+      --green: #0b6a36;
+      --green-ink: #f4fff8;
+      --green-bg: #d7f3e3;
+      --amber: #7a4e00;
+      --amber-bg: #fff0cc;
+      --red: #8f1d1d;
+      --red-bg: #ffd9d4;
+      --focus: #0b4f8a;
+      --shadow: 0 10px 24px rgba(40, 32, 18, 0.08);
+    }
+    [data-contrast="on"] {
+      --muted: var(--ink);
+      --dim: var(--ink);
+      --line: var(--ink);
+    }
+    [data-theme="light"][data-contrast="on"] {
+      --bg: #ffffff;
+      --bg-2: #ffffff;
+      --bg-3: #f2f2f2;
+      --ink: #000000;
+      --green: #005c22;
+      --green-bg: #ffffff;
+      --amber: #6a3e00;
+      --red: #8d0000;
+    }
+    [data-theme="dark"][data-contrast="on"] {
+      --bg: #000000;
+      --bg-2: #000000;
+      --bg-3: #000000;
+      --ink: #ffffff;
+      --green: #5dff9a;
+      --line: #ffffff;
+      --muted: #ffffff;
     }
     * { box-sizing: border-box; }
+    html, body { height: 100%; }
     body {
       margin: 0;
-      min-height: 100vh;
       color: var(--ink);
-      font: 15px/1.45 "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-      background-color: var(--void);
-      background-image:
-        radial-gradient(rgba(255, 255, 255, 0.045) 0.65px, transparent 0.7px),
-        radial-gradient(rgba(0, 0, 0, 0.55) 0.65px, transparent 0.7px),
-        linear-gradient(45deg, #0b0b0b 25%, transparent 25%, transparent 75%, #0b0b0b 75%),
-        linear-gradient(45deg, #0b0b0b 25%, #101113 25%, #101113 75%, #0b0b0b 75%);
-      background-size: 4px 4px, 4px 4px, 8px 8px, 8px 8px;
-      background-position: 0 0, 2px 2px, 0 0, 4px 4px;
+      background: var(--bg);
+      font: 16px/1.45 "Segoe UI", "Helvetica Neue", Arial, sans-serif;
     }
-    header {
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { min-height: 44px; }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+    .command {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--bg-2);
       border-bottom: 1px solid var(--line);
-      background-color: #070808;
-      background-image:
-        radial-gradient(rgba(255, 255, 255, 0.06) 0.7px, transparent 0.75px),
-        radial-gradient(rgba(0, 0, 0, 0.65) 0.7px, transparent 0.75px),
-        linear-gradient(45deg, #0c0d0e 25%, transparent 25%, transparent 75%, #0c0d0e 75%),
-        linear-gradient(45deg, #0c0d0e 25%, #141618 25%, #141618 75%, #0c0d0e 75%);
-      background-size: 4px 4px, 4px 4px, 8px 8px, 8px 8px;
-      background-position: 0 0, 2px 2px, 0 0, 4px 4px;
-      box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.04);
     }
-    .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 18px 8px; }
-    .brand { display: flex; justify-content: space-between; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .mark { width: 36px; height: 36px; color: var(--green); flex: none; }
     .kicker {
       margin: 0;
       font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-      letter-spacing: 0.22em;
+      letter-spacing: 0.18em;
       font-size: 11px;
-      color: var(--metal);
-    }
-    h1 { margin: 4px 0 2px; font-size: 28px; font-weight: 600; letter-spacing: -0.03em; }
-    .sub { margin: 0; color: var(--muted); max-width: 46rem; }
-    .stamp {
-      border: 1px solid var(--green);
-      color: var(--green);
-      letter-spacing: 0.16em;
-      font-size: 11px;
-      padding: 6px 10px;
-      background: rgba(0, 0, 0, 0.35);
-    }
-    .status {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 10px;
-      padding: 12px 18px 16px;
-      max-width: 1180px;
-      margin: 0 auto;
-    }
-    @media (max-width: 900px) {
-      .status { grid-template-columns: 1fr 1fr; }
-      main { grid-template-columns: 1fr !important; }
-    }
-    @media (max-width: 560px) { .status { grid-template-columns: 1fr; } }
-    .card, .panel {
-      background: linear-gradient(180deg, var(--graphite-2), var(--graphite));
-      border: 1px solid var(--line);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    }
-    .card { padding: 10px 12px; min-height: 92px; }
-    .card h2, .panel h2 {
-      margin: 0 0 6px;
-      font-size: 11px;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
       color: var(--muted);
-      font-weight: 600;
     }
-    .ledrow { display: flex; align-items: center; gap: 8px; }
-    .led {
-      width: 9px; height: 9px; flex: none;
-      background: #3a4148;
-      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.8);
-    }
-    .led.ok { background: var(--green); box-shadow: 0 0 8px rgba(61, 222, 122, 0.65); }
-    .led.warn { background: var(--amber); box-shadow: 0 0 8px rgba(240, 180, 41, 0.55); }
-    .led.bad { background: var(--red); box-shadow: 0 0 8px rgba(255, 77, 77, 0.55); }
-    .value { font-size: 14px; font-weight: 600; }
-    .fine { color: var(--dim); font-size: 12px; margin: 4px 0 0; }
-    select, textarea, input[type="text"], input[type="number"], input[type="file"], button {
-      font: inherit; color: var(--ink);
-    }
-    select, input[type="text"], input[type="number"], textarea {
-      width: 100%;
-      background: #0c0e10;
-      border: 1px solid var(--line);
-      padding: 8px 10px;
-      border-radius: 0;
-    }
-    select { margin-top: 8px; }
-    main {
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 0 18px 28px;
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 12px;
-      align-items: start;
-    }
-    .panel { padding: 14px; }
-    .stack { display: grid; gap: 12px; }
-    #transcript {
-      min-height: 280px;
-      max-height: 34rem;
-      overflow: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding: 4px 0 12px;
-    }
-    .empty-chat { color: var(--muted); margin: 8px 0; }
-    .bubble { border: 1px solid var(--line); padding: 10px 12px; }
-    .bubble.user { margin-left: 18%; background: #10181c; }
-    .bubble.agent { margin-right: 8%; background: #101410; border-color: rgba(61, 222, 122, 0.35); }
-    .bubble.trace { margin-right: 8%; background: #18160f; border-color: rgba(240, 180, 41, 0.4); }
-    .who { margin: 0 0 6px; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
-    .bubble p { margin: 6px 0 0; white-space: pre-wrap; }
-    .bubble ol { margin: 8px 0 0; padding-left: 18px; }
-    .banner {
-      border: 1px solid var(--red);
-      background: var(--red-dim);
-      padding: 10px 12px;
-      margin-bottom: 10px;
-    }
-    .banner strong { display: block; margin-bottom: 4px; }
-    .banner ol { margin: 8px 0 0; padding-left: 18px; }
-    .banner code, .mono, pre {
-      font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-      font-size: 12.5px;
-    }
-    pre { white-space: pre-wrap; word-break: break-word; margin: 6px 0 0; }
-    .evidence {
-      border: 1px solid var(--line);
-      background: #0e1114;
-      padding: 8px 10px;
-    }
-    .evidence-head, .row, .between { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .between { justify-content: space-between; margin-top: 10px; }
-    .chip {
-      margin-left: auto;
-      border: 1px solid var(--line);
-      color: var(--metal);
-      font-size: 10px;
+    h1 { margin: 0; font-size: 22px; letter-spacing: -0.03em; font-weight: 680; }
+    .lock {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      padding: 8px 12px;
+      min-height: 44px;
+      border: 2px solid var(--green);
+      background: var(--green-bg);
+      color: var(--green);
+      font-weight: 750;
       letter-spacing: 0.12em;
-      text-transform: uppercase;
-      padding: 2px 6px;
+      font-size: 13px;
     }
-    button {
+    [data-theme="light"] .lock { color: var(--green); }
+    .lock svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .health {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex: 1 1 100%;
+      order: 4;
+    }
+    .chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      min-width: 0;
+      padding: 6px 10px;
       border: 1px solid var(--line);
-      background: #101316;
-      color: var(--ink);
+      background: var(--bg-3);
+      text-align: left;
+      cursor: pointer;
+      flex: 1 1 180px;
+    }
+    .chip-k { display: block; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+    .chip-v { display: block; font-weight: 680; font-size: 14px; }
+    .chip-d { display: block; color: var(--dim); font-size: 12px; max-width: 16rem; }
+    .led {
+      width: 10px; height: 10px; flex: none; border-radius: 50%;
+      background: #5c6770;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+    }
+    .led.ok { background: var(--green); }
+    .led.warn { background: var(--amber); }
+    .led.bad { background: var(--red); }
+    .themes { display: flex; gap: 6px; flex-wrap: wrap; }
+    .themes button, .ghost, .primary, .tree-item, .mini {
+      border: 1px solid var(--line);
+      background: var(--bg-3);
       padding: 8px 12px;
       cursor: pointer;
     }
-    button.primary { border-color: var(--green); background: #0d2216; color: #e7ffef; }
-    button:disabled { opacity: 0.55; cursor: wait; }
-    button.ghost { background: transparent; }
-    label { display: block; color: var(--muted); font-size: 12px; margin: 10px 0 4px; }
+    .themes button[aria-pressed="true"], .seg button[aria-selected="true"] {
+      border-color: var(--green);
+      background: var(--green-bg);
+      color: var(--ink);
+    }
+    .shell { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: calc(100vh - 76px); }
+    body.rail-collapsed .shell { grid-template-columns: minmax(0, 1fr); }
+    body.rail-collapsed #rail { display: none; }
+    #rail {
+      border-right: 1px solid var(--line);
+      background: var(--bg-2);
+      padding: 14px;
+      overflow: auto;
+      max-height: calc(100vh - 76px);
+      position: sticky;
+      top: 76px;
+    }
+    #rail h2, .panel h2, .step h2, .drawer h2 {
+      margin: 0 0 8px;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .search, select, input[type="text"], input[type="number"], textarea {
+      width: 100%;
+      min-height: 44px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+    }
+    textarea { min-height: 88px; resize: vertical; }
+    .tree-program { margin: 10px 0 4px; font-weight: 700; }
+    .tree-item, .tag-row { width: 100%; }
+    .tree-item { display: flex; align-items: center; gap: 8px; text-align: left; margin-top: 6px; }
+    .tag-row { display: flex; gap: 6px; margin-top: 6px; }
+    .tag-row .tree-item { flex: 1; }
+    .mini { min-width: 72px; }
+    .tag-name { flex: 1; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+    main { padding: 16px; min-width: 0; }
+    .lede { margin: 0 0 14px; max-width: 46rem; color: var(--muted); }
+    .steps-top { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .step, .panel, .report, .request {
+      background: var(--bg-2);
+      border: 1px solid var(--line);
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+    .step { margin-bottom: 12px; }
+    .step-no {
+      display: inline-grid;
+      place-items: center;
+      width: 36px; height: 36px;
+      margin-right: 8px;
+      border: 2px solid var(--green);
+      color: var(--green);
+      font-weight: 750;
+    }
+    .step h2 { display: flex; align-items: center; color: var(--ink); letter-spacing: 0; text-transform: none; font-size: 18px; }
+    .drop {
+      margin-top: 10px;
+      padding: 18px;
+      border: 2px dashed var(--line);
+      background: var(--bg-3);
+      text-align: center;
+    }
+    .drop.hot { border-color: var(--green); background: var(--green-bg); }
+    .formats { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 0; }
+    .formats span, .flag {
+      border: 1px solid var(--line);
+      padding: 2px 6px;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+    }
+    .warnbox {
+      border: 1px solid var(--amber);
+      background: var(--amber-bg);
+      padding: 10px 12px;
+      margin-top: 10px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .primary { border-color: var(--green); background: var(--green); color: #062214; font-weight: 700; }
+    [data-theme="light"] .primary { color: var(--green-ink); }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    .more-files { margin-top: 10px; }
+    .more-files summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+    .vendors button { margin: 8px 8px 0 0; }
+    .ops-bar { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+    .ops-grid { display: grid; gap: 12px; align-items: start; }
+    #ops[data-workspace="split"] .ops-grid { grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr); }
+    #transcript { display: flex; flex-direction: column; gap: 10px; max-height: 46rem; overflow: auto; margin: 8px 0 12px; }
+    .who { margin: 0 0 6px; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+    .report h3, .drawer h3 { margin: 0; font-size: 18px; }
+    .report-head, .evidence summary, .between { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .between { justify-content: space-between; }
+    .report p, .request p { white-space: pre-wrap; margin: 8px 0 0; }
+    .fine { color: var(--dim); font-size: 13px; margin: 6px 0 0; }
+    .mono, pre, #logic p { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; }
+    pre { white-space: pre-wrap; word-break: break-word; margin: 8px 0 0; }
+    .evidence, .raw {
+      border: 1px solid var(--line);
+      background: var(--bg-3);
+      padding: 8px 10px;
+      margin-top: 8px;
+    }
+    .evidence summary, .raw summary { cursor: pointer; min-height: 44px; }
+    .flag { margin-left: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 6px 8px 6px 0; border-top: 1px solid var(--line); vertical-align: top; }
+    .hot { background: var(--amber-bg); color: var(--amber); }
+    .notice { border: 1px solid var(--line); padding: 10px 12px; margin-top: 10px; }
+    .scroll { max-height: 28rem; overflow: auto; margin-top: 8px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .scroll { max-height: 22rem; overflow: auto; margin-top: 10px; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { text-align: left; padding: 6px 8px 6px 0; border-top: 1px solid rgba(190, 198, 206, 0.16); vertical-align: top; }
-    .hot { background: var(--amber-dim); color: var(--amber); }
-    .notice { border: 1px solid var(--line); padding: 8px 10px; }
-    .vendors button { margin: 0 8px 8px 0; }
-    .warnbox { border: 1px solid var(--amber); background: var(--amber-dim); padding: 8px 10px; color: var(--ink); }
+    label { display: block; color: var(--muted); font-size: 13px; margin: 10px 0 4px; }
+    #backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      border: 0;
+      z-index: 25;
+    }
+    body.drawer-open #backdrop, body.rail-open #backdrop { display: block; }
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(440px, 100%);
+      background: var(--bg-2);
+      border-left: 1px solid var(--line);
+      z-index: 60;
+      transform: translateX(104%);
+      transition: transform 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+    }
+    body.drawer-open .drawer { transform: translateX(0); }
+    .drawer-head, .drawer-tabs { display: flex; gap: 6px; align-items: center; padding: 10px; border-bottom: 1px solid var(--line); }
+    .drawer-tabs { flex-wrap: wrap; }
+    .drawer-body { overflow: auto; padding: 12px 14px 28px; }
+    .trend { width: 100%; height: 180px; background: var(--bg); border: 1px solid var(--line); }
+    .trend polyline { fill: none; stroke: var(--green); stroke-width: 2; }
+    .driver-list { list-style: none; padding: 0; margin: 8px 0 0; }
+    .driver-list li { display: flex; gap: 8px; align-items: center; min-height: 36px; }
+    @media (max-width: 980px) {
+      .steps-top, #ops[data-workspace="split"] .ops-grid, .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 900px) {
+      .shell { grid-template-columns: 1fr; }
+      #rail {
+        display: block;
+        position: fixed;
+        z-index: 60;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: min(340px, 92vw);
+        max-height: none;
+        transform: translateX(-105%);
+        transition: transform 0.18s ease;
+      }
+      body.rail-open #rail { transform: translateX(0); }
+      body.rail-collapsed #rail { display: block; }
+    }
+    @media (max-width: 420px) {
+      .command { padding: 8px; }
+      h1 { font-size: 20px; }
+      .lock { letter-spacing: 0.06em; font-size: 12px; }
+      .chip-d { display: none; }
+      main { padding: 10px; }
+      .composer-actions { flex-direction: column; }
+      .composer-actions button, .step .primary, .step .ghost { width: 100%; }
+      .drawer { width: 100%; }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <div class="wrap brand">
+  <header class="command">
+    <button type="button" class="ghost" id="nav-toggle" aria-label="Show or hide the program explorer">Explorer</button>
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 36 36" aria-hidden="true">
+        <rect x="1" y="1" width="34" height="34" rx="4" fill="none" stroke="currentColor" stroke-width="2"></rect>
+        <path d="M8 24 L18 8 L28 24 L18 18 Z" fill="currentColor"></path>
+      </svg>
       <div>
         <p class="kicker">BIRD DOG</p>
         <h1>Bird Dog</h1>
-        <p class="sub">Read-only commissioning and operations for chillers, CRAHs and CRACs, generators, ATS and switchgear, UPS, and EPMS/BMS. The agent runs on this computer through Ollama and shows every tool call.</p>
       </div>
-      <div class="stamp">READ ONLY</div>
+    </div>
+    <p class="lock" title="Bird Dog never writes, forces, or downloads to a controller. Drivers and diagnostics are read-only.">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+      READ-ONLY LOCKED
+    </p>
+    <div class="health" aria-label="System health">
+      <button type="button" class="chip" id="health-plc" title="Open plant connection. An offline program does not need a PLC.">
+        <span class="led bad" id="led-plc"></span>
+        <span>
+          <span class="chip-k">PLC</span>
+          <span class="chip-v" id="plc-state">Not connected</span>
+          <span class="chip-d" id="plc-detail">Choose a protocol and host</span>
+        </span>
+      </button>
+      <button type="button" class="chip" id="health-program" title="Open program load. Click to import an export.">
+        <span class="led warn" id="led-program"></span>
+        <span>
+          <span class="chip-k">Program</span>
+          <span class="chip-v" id="program-state">No export</span>
+          <span class="chip-d" id="program-detail">Upload a controller export</span>
+        </span>
+      </button>
+      <button type="button" class="chip" id="health-engine" title="Diagnostics are Python on this computer. No model. No internet.">
+        <span class="led ok" id="led-engine"></span>
+        <span>
+          <span class="chip-k">Diagnostics</span>
+          <span class="chip-v" id="engine-state">Deterministic</span>
+          <span class="chip-d" id="engine-detail">Code on this computer</span>
+        </span>
+      </button>
+      <button type="button" class="chip" id="health-history" title="Open the local historian trend.">
+        <span class="led warn" id="led-history"></span>
+        <span>
+          <span class="chip-k">Historian</span>
+          <span class="chip-v" id="history-state">0 samples</span>
+          <span class="chip-d" id="history-detail">Local SQLite, 90 day retention</span>
+        </span>
+      </button>
+    </div>
+    <div class="themes" role="group" aria-label="Theme and field contrast">
+      <button type="button" id="theme-light" aria-pressed="false">Light</button>
+      <button type="button" id="theme-dark" aria-pressed="true">Dark</button>
+      <button type="button" id="theme-contrast" aria-pressed="false">High contrast</button>
+      <button type="button" class="ghost" id="open-firmware">Firmware</button>
     </div>
   </header>
-  <section class="status" aria-label="Live status">
-    <article class="card">
-      <h2>Ollama</h2>
-      <div class="ledrow"><span class="led bad" id="led-ollama"></span><span class="value" id="ollama-state">Checking</span></div>
-      <label for="model">Model</label>
-      <select id="model"></select>
-      <p class="fine" id="ollama-endpoint">127.0.0.1:11434</p>
-    </article>
-    <article class="card">
-      <h2>PLC</h2>
-      <div class="ledrow"><span class="led bad" id="led-plc"></span><span class="value" id="plc-state">Not connected</span></div>
-      <p class="fine" id="plc-detail">No driver configured</p>
-    </article>
-    <article class="card">
-      <h2>Program</h2>
-      <div class="ledrow"><span class="led warn" id="led-program"></span><span class="value" id="program-state">No export</span></div>
-      <p class="fine" id="program-detail">Upload a controller export</p>
-    </article>
-    <article class="card">
-      <h2>Historian</h2>
-      <div class="ledrow"><span class="led warn" id="led-history"></span><span class="value" id="history-state">0 samples</span></div>
-      <p class="fine" id="history-detail">Local SQLite, 90 day retention</p>
-    </article>
-  </section>
-  <main>
-    <section class="panel">
-      <h2>Agent</h2>
-      <div id="offline" class="banner" hidden>
-        <strong id="offline-title">Ollama is not running.</strong>
-        <p id="offline-copy">No model answered. Code and tags on this page can still be inspected.</p>
-        <ol id="offline-steps"></ol>
+  <button type="button" id="backdrop" aria-label="Close panel"></button>
+  <div class="shell">
+    <aside id="rail" aria-label="Programs, routines, and live tags">
+      <h2>Explorer</h2>
+      <label for="explorer-search">Search routines and tags</label>
+      <input id="explorer-search" class="search" type="text" placeholder="Filter by name" autocomplete="off" />
+      <p class="fine" id="explorer-empty">Load a program to browse routines and live tags.</p>
+      <div id="explorer-tree"></div>
+      <div class="row" style="margin-top:14px">
+        <button type="button" class="ghost" id="rail-program">Load a program</button>
+        <button type="button" class="ghost" id="rail-firmware">Firmware</button>
       </div>
-      <div id="transcript">
-        <p class="empty-chat" id="empty-chat">Ask Bird Dog about a chiller, CRAH, generator, ATS, UPS, or EPMS point. Each tool call and its evidence shows up here. Nothing is written to a controller.</p>
-      </div>
-      <form id="ask">
-        <label for="question">Question</label>
-        <textarea id="question" rows="3" placeholder="Why is the chiller permissive off?"></textarea>
-        <div class="row" id="prompts" style="margin-top:8px"></div>
-        <div class="between">
-          <p class="fine">Local model only. No cloud call. No PLC write.</p>
-          <div class="row">
-            <button type="button" class="ghost" id="inspect">Inspect rungs</button>
-            <button type="submit" class="primary" id="go">Ask the agent</button>
-          </div>
+    </aside>
+    <main>
+      <section id="welcome">
+        <p class="lede">Read-only commissioning for chillers, CRAHs and CRACs, generators, ATS and switchgear, UPS, and EPMS/BMS. Bird Dog runs entirely on this computer. Loading an offline program works with no PLC connected.</p>
+        <div class="steps-top">
+          <article class="step">
+            <h2><span class="step-no">1</span> Load a PLC program</h2>
+            <p>Drop an export, or pick a file. Rockwell, Siemens, Schneider, and CODESYS are read on this computer.</p>
+            <div class="drop" id="dropzone">
+              <strong>Drop a controller export here</strong>
+              <div class="formats">
+                <span>Rockwell L5X</span>
+                <span>Siemens SCL / SimaticML</span>
+                <span>Schneider XEF</span>
+                <span>CODESYS ST / PLCopen / EXP</span>
+              </div>
+              <button type="button" class="primary" id="pick">Choose a file</button>
+            </div>
+            <div class="warnbox">
+              <strong>Optional offline sample.</strong>
+              Not a live plant. Chiller / ATS / generator permissive interlock, for a first look with no PLC on the network.
+              <div class="row" style="margin-top:8px">
+                <button type="button" class="primary" id="try-sample">Try Offline Chiller / ATS / Generator Sample</button>
+              </div>
+            </div>
+            <details class="more-files">
+              <summary>Other offline vendor files</summary>
+              <div class="vendors" id="vendors"></div>
+            </details>
+          </article>
+          <article class="step">
+            <h2><span class="step-no">2</span> Connect to a controller</h2>
+            <p>Optional, and read-only. An offline program works immediately with zero PLC connection. Test reachability opens a socket and closes it. Nothing is written.</p>
+            <p class="fine">Rockwell EtherNet/IP, Siemens S7comm, Modbus TCP, or OPC UA.</p>
+            <button type="button" class="ghost" id="open-connection">Open plant connection</button>
+          </article>
         </div>
-      </form>
-      <p id="notice" class="notice" hidden style="margin-top:12px"></p>
-    </section>
-    <div class="stack">
-      <section class="panel">
-        <h2>PLC connection</h2>
-        <p class="fine">Add a controller here. The test opens a socket and closes it. Drivers stay read-only.</p>
+        <article class="step">
+          <h2><span class="step-no">3</span> Run diagnostics or trace a rung</h2>
+          <p>One click runs deterministic code against the loaded logic, live tags, and the local historian. Every result keeps the tool evidence beside the plain-English finding.</p>
+          <div id="welcome-slot"></div>
+        </article>
+      </section>
+      <section id="ops" hidden data-workspace="ask">
+        <div class="ops-bar">
+          <div class="seg" role="tablist" aria-label="Workspace">
+            <button type="button" data-workspace-tab="ask" aria-selected="true">Diagnostics</button>
+            <button type="button" data-workspace-tab="code" aria-selected="false">Rung trace and code</button>
+            <button type="button" data-workspace-tab="split" aria-selected="false">Split</button>
+          </div>
+          <p class="fine" id="version-chip">Standalone</p>
+        </div>
+        <div class="ops-grid">
+          <section class="panel" id="panel-ask">
+            <h2>Deterministic diagnostics</h2>
+            <p class="fine">Code on this computer. Not a model. Each card is labeled rung trace or deterministic code, and the evidence is the read-only tool result.</p>
+            <div id="ops-slot"></div>
+          </section>
+          <section class="panel" id="panel-code">
+            <h2>Code inspector</h2>
+            <p class="fine" id="empty-program">No export loaded. Drop a Rockwell L5X, Siemens SCL or SimaticML, Schneider XEF, or CODESYS ST / PLCopen XML file.</p>
+            <div class="row">
+              <button type="button" class="ghost" id="show-logic" aria-selected="true">Logic</button>
+              <button type="button" class="ghost" id="show-tags" aria-selected="false">Tags</button>
+              <button type="button" class="ghost" id="show-all">All routines</button>
+            </div>
+            <div id="logic" class="scroll"></div>
+            <div id="tags" class="scroll" hidden></div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+  <aside class="drawer" id="drawer" aria-hidden="true" aria-label="Context drawer">
+    <div class="drawer-head">
+      <strong>Field tools</strong>
+      <button type="button" class="ghost" id="close-drawer" style="margin-left:auto">Close</button>
+    </div>
+    <div class="drawer-tabs" role="tablist">
+      <button type="button" data-drawer-tab="connection" aria-selected="true">Plant connection</button>
+      <button type="button" data-drawer-tab="trend" aria-selected="false">Tag trend</button>
+      <button type="button" data-drawer-tab="program" aria-selected="false">Program</button>
+      <button type="button" data-drawer-tab="firmware" aria-selected="false">Firmware</button>
+    </div>
+    <div class="drawer-body">
+      <section data-drawer-panel="connection">
+        <h2>Plant connection</h2>
+        <p class="fine">Read-only. Save and rebind does not restart Bird Dog. Test reachability opens a socket and closes it.</p>
         <form id="connection">
           <label for="protocol">Protocol</label>
           <select id="protocol">
@@ -302,49 +548,120 @@
             <textarea id="tag-map" rows="4" placeholder="Chiller_Run_Cmd = coil:0"></textarea>
           </div>
           <div class="row" style="margin-top:10px">
-            <button type="submit" class="primary">Save connection</button>
+            <button type="submit" class="primary">Save and rebind</button>
             <button type="button" class="ghost" id="test-plc">Test reachability</button>
           </div>
           <p class="fine" id="plc-test"></p>
         </form>
       </section>
-      <section class="panel">
-        <h2>Loaded program</h2>
-        <div class="row">
-          <button type="button" class="ghost" id="show-logic">Logic</button>
-          <button type="button" class="ghost" id="show-tags">Tags</button>
+      <section data-drawer-panel="trend" hidden>
+        <h2>Tag trend / historian</h2>
+        <p class="fine">Local SQLite only. The query is a time window on this computer.</p>
+        <label for="trend-tag">Tag</label>
+        <select id="trend-tag"></select>
+        <label for="trend-minutes">Window</label>
+        <select id="trend-minutes">
+          <option value="15">15 minutes</option>
+          <option value="30" selected>30 minutes</option>
+          <option value="60">60 minutes</option>
+          <option value="240">4 hours</option>
+          <option value="1440">24 hours</option>
+        </select>
+        <div class="row" style="margin-top:10px">
+          <button type="button" class="primary" id="trend-run">Show trend</button>
         </div>
-        <p class="fine" id="empty-program">No export loaded. Drop a Rockwell L5X, Siemens SCL or SimaticML, Schneider XEF, or CODESYS ST / PLCopen XML file.</p>
-        <div id="logic" class="scroll" hidden></div>
-        <div id="tags" class="scroll" hidden></div>
-        <div class="row">
-          <button type="button" class="ghost" id="pick">Import an export</button>
-        </div>
-        <input id="file" type="file" hidden accept=".L5X,.l5x,.xml,.st,.scl,.exp,.xef,.zef,.txt,.ACD,.acd" />
+        <div id="trend-chart"></div>
+        <div id="trend-table" class="scroll"></div>
       </section>
-      <section class="panel">
-        <h2>Optional offline sample</h2>
-        <div class="warnbox">Not a live plant. Chiller / ATS / generator permissive interlock, for checks with no PLC on the network. It stays unloaded until you choose a file.</div>
-        <div class="vendors" id="vendors" style="margin-top:12px"></div>
+      <section data-drawer-panel="program" hidden>
+        <h2>Program info / upload</h2>
+        <p class="fine" id="program-blurb">No export yet.</p>
+        <div class="drop" id="dropzone-program">
+          <strong>Replace the loaded export</strong>
+          <p class="fine">Same formats as the guided start. Files over 1.5 MB are refused.</p>
+          <button type="button" class="ghost" id="pick-drawer">Choose a file</button>
+        </div>
+      </section>
+      <section data-drawer-panel="firmware" hidden>
+        <h2>Firmware / upgrade</h2>
+        <p class="fine">Air-gapped. Packages stay on this computer. Nothing is fetched, and nothing is written to a PLC.</p>
+        <p><strong id="fw-version">Version</strong></p>
+        <p class="fine" id="fw-build"></p>
+        <p class="fine" id="fw-runtime"></p>
+        <p class="fine" id="fw-current">Ledger: no package marked applied.</p>
+        <h3>Installed read drivers</h3>
+        <ul class="driver-list" id="fw-drivers"></ul>
+        <h3>Offline upgrade package</h3>
+        <div class="drop" id="fw-drop">
+          <label for="fw-file">Upload a .zip, .tar.gz, or .whl built for this box</label>
+          <input id="fw-file" type="file" accept=".zip,.tar.gz,.tgz,.whl,.gz" />
+          <label for="fw-checksum">Expected SHA-256 (optional)</label>
+          <input id="fw-checksum" type="text" autocomplete="off" placeholder="64 hex characters" />
+          <button type="button" class="primary" id="fw-upload">Verify and stage</button>
+        </div>
+        <div id="fw-result"></div>
+        <ol id="fw-steps"></ol>
+        <p class="mono" id="fw-command"></p>
+        <div class="row">
+          <button type="button" class="primary" id="fw-apply" disabled>Apply</button>
+          <button type="button" class="ghost" id="fw-rollback">Roll back</button>
+        </div>
+        <h3>Upgrade history</h3>
+        <div id="fw-history" class="scroll"></div>
+        <h3>Take a bundle off this box</h3>
+        <div class="row">
+          <button type="button" class="ghost" id="fw-export">Download diagnostics bundle</button>
+          <button type="button" class="ghost" id="fw-manifest">Download update manifest</button>
+        </div>
       </section>
     </div>
-  </main>
+  </aside>
+  <input id="file" type="file" hidden accept=".L5X,.l5x,.xml,.st,.scl,.exp,.xef,.zef,.txt,.ACD,.acd" />
+  <div id="composer">
+    <div id="transcript">
+      <p class="empty-chat" id="empty-chat">Pick a starter question, or name the output you want traced. Bird Dog answers from the export, the tags, and the historian. Nothing is written to a controller.</p>
+    </div>
+    <div class="row" id="prompts"></div>
+    <form id="ask">
+      <label for="question">Trace or search</label>
+      <textarea id="question" rows="3" placeholder="Why won't the chiller start?"></textarea>
+      <div class="between composer-actions">
+        <p class="fine">Deterministic code only. No model. No PLC write.</p>
+        <div class="row">
+          <button type="button" class="ghost" id="search-code">Search code</button>
+          <button type="submit" class="primary" id="go">Trace interlock</button>
+        </div>
+      </div>
+    </form>
+    <p id="notice" class="notice" hidden></p>
+  </div>
   <script>
-    const prompts = [
-      "Why is the chiller run command off?",
-      "What seals the generator run latch?",
-      "Which ATS contact is in the chiller permissive?"
+    const starters = [
+      { kind: "trace", label: "Why won't equipment start / trace permissive interlocks?" },
+      { kind: "alarms", label: "List active alarms or tripped tags" },
+      { kind: "compare", label: "Compare live tag values against logic" },
+      { kind: "summary", label: "Summarize current system status for GC handoff" }
     ];
-    const state = { project: null, hot: new Set(), view: "logic", history: [], connectionDirty: false };
+    const state = {
+      project: null,
+      hot: new Set(),
+      codeView: "logic",
+      routine: null,
+      history: [],
+      connectionDirty: false,
+      samples: [],
+      firmwareId: ""
+    };
     const question = document.querySelector("#question");
     const transcript = document.querySelector("#transcript");
     const promptsEl = document.querySelector("#prompts");
-    prompts.forEach((text) => {
+
+    starters.forEach((item) => {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "ghost";
-      button.textContent = text;
-      button.addEventListener("click", () => { question.value = text; question.focus(); });
+      button.textContent = item.label;
+      button.addEventListener("click", () => runDiagnostic(item.kind, item.label));
       promptsEl.appendChild(button);
     });
 
@@ -376,43 +693,12 @@
 
     function renderStatus(status) {
       state.status = status;
-      const ollama = status.ollama || {};
-      setLed("#led-ollama", ollama.ok ? "ok" : "bad");
-      document.querySelector("#ollama-state").textContent = ollama.ok ? "Connected" : "Not running";
-      document.querySelector("#ollama-endpoint").textContent = ollama.endpoint || "http://127.0.0.1:11434";
-      const select = document.querySelector("#model");
-      const models = ollama.models || [];
-      const signature = models.join("|");
-      if (select.dataset.models !== signature) {
-        const current = select.value;
-        select.innerHTML = "";
-        const blank = document.createElement("option");
-        blank.value = "";
-        blank.textContent = models.length ? "Automatic" : "No models installed";
-        select.appendChild(blank);
-        models.forEach((name) => {
-          const option = document.createElement("option");
-          option.value = name;
-          option.textContent = name;
-          select.appendChild(option);
-        });
-        select.value = models.includes(current) ? current : (ollama.model || "");
-        select.dataset.models = signature;
-      }
-      select.disabled = !ollama.ok;
-      const banner = document.querySelector("#offline");
-      banner.hidden = !!ollama.ok;
-      if (!ollama.ok) {
-        document.querySelector("#offline-title").textContent = "Ollama is not running.";
-        document.querySelector("#offline-copy").textContent = ollama.message || "No model answered. Code and tags on this page can still be inspected.";
-        const steps = document.querySelector("#offline-steps");
-        steps.innerHTML = "";
-        (ollama.steps || []).forEach((step) => {
-          const item = document.createElement("li");
-          item.textContent = step;
-          steps.appendChild(item);
-        });
-      }
+      const runtime = status.runtime || {};
+      document.querySelector("#engine-state").textContent = "Deterministic";
+      document.querySelector("#engine-detail").textContent = runtime.version ? "v" + runtime.version + " · on this computer" : "Code on this computer";
+      setLed("#led-engine", "ok");
+      const version = document.querySelector("#version-chip");
+      if (version) version.textContent = runtime.version ? "v" + runtime.version + " standalone" : "Standalone";
       const plc = status.plc || {};
       const tested = plc.lastTest || {};
       let plcKind = "bad";
@@ -423,7 +709,9 @@
       setLed("#led-plc", plcKind);
       document.querySelector("#plc-state").textContent = plcText;
       const host = plc.host ? plc.host + (plc.port ? ":" + plc.port : "") : "No host";
-      document.querySelector("#plc-detail").textContent = plc.configured ? host : "Choose a protocol and host";
+      const plcDetail = plc.configured ? host : "Choose a protocol and host";
+      document.querySelector("#plc-detail").textContent = plcDetail;
+      document.querySelector("#health-plc").title = plcDetail + ". Open plant connection. Read-only.";
       document.querySelector("#plc-test").textContent = tested.detail || "";
       fillConnection(plc);
       const program = status.program;
@@ -431,11 +719,14 @@
         setLed("#led-program", "warn");
         document.querySelector("#program-state").textContent = "No export";
         document.querySelector("#program-detail").textContent = "Upload a controller export";
+        document.querySelector("#program-blurb").textContent = "No export yet.";
       } else {
         setLed("#led-program", program.optional ? "warn" : "ok");
         document.querySelector("#program-state").textContent = program.name || "Loaded";
         const bits = [program.vendor, program.rungCount + " rungs", program.tagCount + " tags"].filter(Boolean);
-        document.querySelector("#program-detail").textContent = (program.optional ? "Optional sample · " : "") + bits.join(" · ");
+        const detail = (program.optional ? "Optional sample · " : "") + bits.join(" · ");
+        document.querySelector("#program-detail").textContent = detail;
+        document.querySelector("#program-blurb").textContent = (program.name || "Program") + " · " + detail;
       }
       const historian = status.historian || {};
       const count = historian.samples || 0;
@@ -473,20 +764,35 @@
       if (protocol === "opcua" && !document.querySelector("#port").value) document.querySelector("#port").value = 4840;
     }
 
+    function placeComposer(loaded) {
+      document.querySelector(loaded ? "#ops-slot" : "#welcome-slot").appendChild(document.querySelector("#composer"));
+    }
+
     function renderProject(project) {
       state.project = project;
+      state.routine = null;
       const empty = document.querySelector("#empty-program");
       if (!project) {
+        document.body.classList.remove("has-program");
+        document.querySelector("#welcome").hidden = false;
+        document.querySelector("#ops").hidden = true;
         empty.hidden = false;
         document.querySelector("#logic").hidden = true;
         document.querySelector("#tags").hidden = true;
+        placeComposer(false);
+        renderExplorer();
         return;
       }
+      document.body.classList.add("has-program");
+      document.querySelector("#welcome").hidden = true;
+      document.querySelector("#ops").hidden = false;
       empty.hidden = true;
+      placeComposer(true);
+      renderExplorer();
       renderLogic();
       renderTags();
-      document.querySelector("#logic").hidden = state.view !== "logic";
-      document.querySelector("#tags").hidden = state.view !== "tags";
+      showCode(state.codeView || "logic");
+      fillTrendTags();
     }
 
     function latest(name, fallback) {
@@ -513,16 +819,109 @@
     }
 
     function renderLogic() {
-      document.querySelector("#logic").innerHTML = (state.project.rungs || []).map(rungHtml).join("");
+      const rungs = (state.project.rungs || []).filter((rung) => {
+        if (!state.routine) return true;
+        return rung.program === state.routine.program && rung.routine === state.routine.routine;
+      });
+      document.querySelector("#logic").innerHTML = rungs.map(rungHtml).join("") || "<p class=\"fine\">No rungs in this view.</p>";
     }
 
     function renderTags() {
       const rows = (state.project.tags || []).map((tag) => {
         const value = latest(tag.name, tag.value);
         const cls = state.hot.has(tag.name) ? "warn" : value ? "ok" : "";
-        return `<tr><td><div class="mono">${escapeHtml(tag.name)}</div><div class="fine">${escapeHtml(tag.description || "")}</div></td><td><span class="led ${cls}"></span>${escapeHtml(value)}</td></tr>`;
+        return `<tr><td><div class="mono">${escapeHtml(tag.name)}</div><div class="fine">${escapeHtml(tag.description || "")}</div></td><td><span class="led ${cls}"></span> ${escapeHtml(value)}</td></tr>`;
       }).join("");
       document.querySelector("#tags").innerHTML = `<table><thead><tr><th>Tag</th><th>Value</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    function renderExplorer() {
+      const root = document.querySelector("#explorer-tree");
+      const empty = document.querySelector("#explorer-empty");
+      root.replaceChildren();
+      if (!state.project) {
+        empty.hidden = false;
+        return;
+      }
+      empty.hidden = true;
+      const programs = new Map();
+      (state.project.rungs || []).forEach((rung) => {
+        if (!programs.has(rung.program)) programs.set(rung.program, new Map());
+        const routines = programs.get(rung.program);
+        routines.set(rung.routine, (routines.get(rung.routine) || 0) + 1);
+      });
+      const programTitle = document.createElement("h2");
+      programTitle.textContent = "Programs";
+      root.appendChild(programTitle);
+      programs.forEach((routines, program) => {
+        const block = document.createElement("section");
+        block.dataset.label = program;
+        const name = document.createElement("p");
+        name.className = "tree-program";
+        name.textContent = program;
+        block.appendChild(name);
+        routines.forEach((count, routine) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "tree-item";
+          button.dataset.label = program + " " + routine;
+          button.textContent = routine + " · " + count + (count === 1 ? " rung" : " rungs");
+          button.addEventListener("click", () => {
+            state.routine = { program, routine };
+            showCode("logic");
+            setWorkspace("code");
+            renderLogic();
+            closeRail();
+          });
+          block.appendChild(button);
+        });
+        root.appendChild(block);
+      });
+      const tagTitle = document.createElement("h2");
+      tagTitle.textContent = "Live tags";
+      root.appendChild(tagTitle);
+      (state.project.tags || []).forEach((tag) => {
+        const value = latest(tag.name, tag.value);
+        const row = document.createElement("div");
+        row.className = "tag-row";
+        row.dataset.label = tag.name + " " + (tag.description || "");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "tree-item";
+        const led = document.createElement("span");
+        led.className = "led " + (state.hot.has(tag.name) ? "warn" : value ? "ok" : "");
+        const label = document.createElement("span");
+        label.className = "tag-name";
+        label.textContent = tag.name;
+        const shown = document.createElement("span");
+        shown.className = "mono";
+        shown.textContent = value == null ? "—" : String(value);
+        button.append(led, label, shown);
+        button.addEventListener("click", () => {
+          state.hot = new Set([tag.name]);
+          showCode("tags");
+          setWorkspace("code");
+          renderLogic();
+          renderTags();
+          closeRail();
+        });
+        const trace = document.createElement("button");
+        trace.type = "button";
+        trace.className = "mini";
+        trace.textContent = "Trace";
+        trace.addEventListener("click", () => runDiagnostic("trace", "Why is " + tag.name + " off?", tag.name));
+        row.append(button, trace);
+        root.appendChild(row);
+      });
+      filterExplorer();
+    }
+
+    function filterExplorer() {
+      const query = document.querySelector("#explorer-search").value.trim().toLowerCase();
+      document.querySelectorAll("#explorer-tree [data-label]").forEach((el) => {
+        const hay = (el.dataset.label || "").toLowerCase();
+        el.hidden = !!query && !hay.includes(query);
+      });
     }
 
     function clearEmpty() {
@@ -530,189 +929,529 @@
       if (empty) empty.remove();
     }
 
-    function pushHistory(role, content) {
-      state.history.push({ role, content });
-      if (state.history.length > 8) state.history.shift();
-    }
-
-    function addSteps(who, steps) {
+    function addRequest(text) {
       clearEmpty();
       const block = document.createElement("article");
-      block.className = "bubble trace";
-      const label = document.createElement("p");
-      label.className = "who";
-      label.textContent = who;
-      const list = document.createElement("ol");
-      steps.forEach((step) => {
-        const item = document.createElement("li");
-        item.textContent = step;
-        list.appendChild(item);
-      });
-      block.append(label, list);
+      block.className = "request";
+      const who = document.createElement("p");
+      who.className = "who";
+      who.textContent = "Request";
+      const body = document.createElement("p");
+      body.textContent = text;
+      block.append(who, body);
       transcript.appendChild(block);
-      transcript.scrollTop = transcript.scrollHeight;
     }
 
-    function addBubble(kind, who, text) {
+    function stamp(ms) {
+      const date = new Date(Number(ms));
+      if (Number.isNaN(date.getTime())) return String(ms);
+      return date.toISOString().replace(".000Z", "Z");
+    }
+
+    function evidenceFact(event) {
+      const result = event.result;
+      if (Array.isArray(result)) return result.length + (result.length === 1 ? " rung" : " rungs");
+      if (!result || typeof result !== "object") return event.ok ? "read" : "stopped";
+      if (result.error) return result.error;
+      if (result.values && typeof result.values === "object") return Object.keys(result.values).length + " tag values";
+      if (Array.isArray(result.rows)) return result.rows.length + " historian rows";
+      if (result.rung_count != null) return result.rung_count + " rungs";
+      if (Array.isArray(result.tags)) return result.tags.length + " tags";
+      return event.ok ? "read" : "stopped";
+    }
+
+    function pairTable(pairs, headers) {
+      const table = document.createElement("table");
+      const head = document.createElement("tr");
+      headers.forEach((text) => {
+        const cell = document.createElement("th");
+        cell.textContent = text;
+        head.appendChild(cell);
+      });
+      table.appendChild(head);
+      pairs.forEach((pair) => {
+        const row = document.createElement("tr");
+        pair.forEach((value) => {
+          const cell = document.createElement("td");
+          cell.textContent = value == null ? "—" : String(value);
+          row.appendChild(cell);
+        });
+        table.appendChild(row);
+      });
+      return table;
+    }
+
+    function structuredEvidence(result) {
+      if (!result) return null;
+      if (Array.isArray(result) && result[0] && result[0].number != null) {
+        return pairTable(result.map((rung) => [rung.program + " / " + rung.routine + " rung " + rung.number, rung.text || ""]), ["Rung", "Text"]);
+      }
+      if (result.values && typeof result.values === "object") {
+        return pairTable(Object.entries(result.values), ["Tag", "Value"]);
+      }
+      if (Array.isArray(result.rows)) {
+        return pairTable(result.rows.map((row) => [stamp(row.t), row.tag, row.value]), ["Timestamp", "Tag", "Value"]);
+      }
+      if (Array.isArray(result.tags)) {
+        return pairTable(result.tags.map((tag) => [tag.name, tag.last]), ["Tag", "Last value"]);
+      }
+      return null;
+    }
+
+    function evidenceCard(event) {
+      const details = document.createElement("details");
+      details.className = "evidence";
+      details.dataset.tool = event.tool || "tool";
+      const summary = document.createElement("summary");
+      const led = document.createElement("span");
+      led.className = "led " + (event.ok ? "ok" : "bad");
+      const name = document.createElement("span");
+      name.className = "mono";
+      name.textContent = event.tool || "tool";
+      const fact = document.createElement("span");
+      fact.className = "fine";
+      fact.textContent = evidenceFact(event);
+      const flag = document.createElement("span");
+      flag.className = "flag";
+      flag.textContent = "read only";
+      summary.append(led, name, fact, flag);
+      const args = document.createElement("pre");
+      args.textContent = JSON.stringify(event.args || {}, null, 2);
+      details.append(summary, args);
+      const structured = structuredEvidence(event.result);
+      if (structured) details.appendChild(structured);
+      const raw = document.createElement("details");
+      raw.className = "raw";
+      const rawSummary = document.createElement("summary");
+      rawSummary.textContent = "Raw evidence";
+      const rawPre = document.createElement("pre");
+      rawPre.textContent = JSON.stringify(event.result, null, 2);
+      raw.append(rawSummary, rawPre);
+      details.appendChild(raw);
+      return details;
+    }
+
+    function renderReport(report) {
       clearEmpty();
       const block = document.createElement("article");
-      block.className = "bubble " + kind;
-      const label = document.createElement("p");
-      label.className = "who";
-      label.textContent = who;
-      block.appendChild(label);
-      String(text || "").split(/\n\n/).forEach((part) => {
+      block.className = "report";
+      const head = document.createElement("div");
+      head.className = "report-head";
+      const title = document.createElement("h3");
+      title.textContent = report.title || "Diagnostic";
+      const flag = document.createElement("span");
+      flag.className = "flag";
+      flag.textContent = report.kind === "trace" ? "Rung trace · not a model" : "Deterministic · not a model";
+      head.append(title, flag);
+      const note = document.createElement("p");
+      note.className = "fine";
+      note.textContent = report.note || "";
+      block.append(head, note);
+      String(report.narrative || "").split(/\n\n/).forEach((part) => {
         const paragraph = document.createElement("p");
         paragraph.textContent = part;
         block.appendChild(paragraph);
       });
+      if (report.steps && report.steps.length) {
+        const list = document.createElement("ol");
+        report.steps.forEach((step) => {
+          const item = document.createElement("li");
+          item.textContent = step.reason || "";
+          if (step.rungs && step.rungs.length) {
+            const where = document.createElement("p");
+            where.className = "fine mono";
+            where.textContent = step.rungs.map((rung) => rung.program + " / " + rung.routine + " rung " + rung.number).join(" · ");
+            item.appendChild(where);
+          }
+          list.appendChild(item);
+        });
+        block.appendChild(list);
+      }
+      if (report.evidence && report.evidence.length) {
+        const label = document.createElement("h3");
+        label.textContent = "Verified tool evidence";
+        block.appendChild(label);
+        report.evidence.forEach((event) => block.appendChild(evidenceCard(event)));
+      }
       transcript.appendChild(block);
       transcript.scrollTop = transcript.scrollHeight;
-      return block;
-    }
-
-    const openTools = [];
-
-    function addTool(event) {
-      clearEmpty();
-      const card = document.createElement("article");
-      card.className = "evidence";
-      card.dataset.tool = event.name || "tool";
-      const head = document.createElement("div");
-      head.className = "evidence-head";
-      head.innerHTML = `<span class="led warn"></span><span class="mono">${escapeHtml(event.name || "tool")}</span><span class="chip">read only</span>`;
-      const args = document.createElement("pre");
-      args.className = "mono";
-      args.textContent = JSON.stringify(event.args || {}, null, 2);
-      const body = document.createElement("pre");
-      body.className = "mono";
-      body.textContent = "Reading…";
-      card.append(head, args, body);
-      transcript.appendChild(card);
-      transcript.scrollTop = transcript.scrollHeight;
-      openTools.push({ card, body, led: head.querySelector(".led") });
-    }
-
-    function fillTool(event) {
-      const open = openTools.shift();
-      const body = open ? open.body : null;
-      const led = open ? open.led : null;
-      const text = JSON.stringify(event.result, null, 2);
-      if (body) body.textContent = text;
-      if (led) led.className = "led " + (event.ok ? "ok" : "bad");
-      transcript.scrollTop = transcript.scrollHeight;
-    }
-
-    function handleEvent(event) {
-      if (!event || event.type === "done") return;
-      if (event.type === "tool_call") addTool(event);
-      else if (event.type === "tool_result") fillTool(event);
-      else if (event.type === "answer") {
-        addBubble("agent", "Agent · " + (event.model || "local model"), event.text || "");
-        if (event.text) pushHistory("assistant", event.text);
-      } else if (event.type === "offline") {
-        addBubble("trace", "No model", event.message || "Ollama is not running. No answer was invented.");
-        if (event.steps && event.steps.length) addSteps("Start Ollama", event.steps);
-      } else if (event.type === "error") {
-        addBubble("trace", "Agent stopped", event.message || "The model call failed. No answer was invented.");
+      state.hot = new Set();
+      (report.steps || []).forEach((step) => {
+        state.hot.add(step.tag);
+        (step.failed || []).forEach((check) => state.hot.add(check.tag));
+      });
+      (report.highlights || []).forEach((item) => { if (item.tag) state.hot.add(item.tag); });
+      if (state.project) {
+        renderLogic();
+        renderTags();
+        renderExplorer();
       }
     }
 
-    async function readStream(response) {
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      while (true) {
-        const step = await reader.read();
-        if (step.done) break;
-        buffer += decoder.decode(step.value, { stream: true });
-        let split = buffer.indexOf("\n\n");
-        while (split >= 0) {
-          const raw = buffer.slice(0, split);
-          buffer = buffer.slice(split + 2);
-          const data = raw.split("\n").filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("\n");
-          if (data) handleEvent(JSON.parse(data));
-          split = buffer.indexOf("\n\n");
-        }
+    async function runDiagnostic(kind, text, tag) {
+      const asked = (text || question.value || "").trim();
+      if (!state.project) {
+        notice("Load a PLC program or the offline sample first. Diagnostics need an export.");
+        return;
       }
-    }
-
-    async function ask(text) {
+      if ((kind === "trace" || kind === "search") && !asked && !tag) {
+        notice(kind === "search" ? "Type a word to search for." : "Name the output you want traced.");
+        return;
+      }
       const button = document.querySelector("#go");
       button.disabled = true;
-      button.textContent = "Working…";
       notice("");
-      addBubble("user", "You", text);
-      pushHistory("user", text);
-      const prior = state.history.slice(0, -1);
+      addRequest(asked || kind);
       try {
-        const response = await fetch("/api/chat", {
-          method: "POST",
-          headers: { "content-type": "application/json", accept: "text/event-stream" },
-          body: JSON.stringify({ question: text, model: document.querySelector("#model").value, history: prior })
-        });
-        const type = response.headers.get("content-type") || "";
-        if (type.includes("text/event-stream")) {
-          await readStream(response);
-        } else {
-          const payload = await response.json();
-          if (!response.ok) throw new Error(payload.error || payload.message || "Request failed");
-          handleEvent(payload);
-          (payload.events || []).forEach(handleEvent);
-        }
+        const payload = await api("/api/diagnose", { kind, question: asked, tag: tag || "" });
+        renderReport(payload);
+        if (kind === "trace") setWorkspace(window.matchMedia("(max-width: 900px)").matches ? "ask" : "split");
       } catch (error) {
         notice(error.message);
       } finally {
         button.disabled = false;
-        button.textContent = "Ask the agent";
       }
     }
 
-    async function inspect() {
-      const text = question.value.trim();
-      if (!text) { notice("Name the output you want traced."); return; }
-      notice("");
-      addBubble("user", "You", text);
+    function setWorkspace(mode) {
+      document.querySelector("#ops").dataset.workspace = mode;
+      document.querySelectorAll("[data-workspace-tab]").forEach((button) => {
+        button.setAttribute("aria-selected", button.dataset.workspaceTab === mode ? "true" : "false");
+      });
+      document.querySelector("#panel-ask").hidden = mode === "code";
+      document.querySelector("#panel-code").hidden = mode === "ask";
+    }
+
+    function showCode(which) {
+      state.codeView = which;
+      const has = !!state.project;
+      document.querySelector("#logic").hidden = !has || which !== "logic";
+      document.querySelector("#tags").hidden = !has || which !== "tags";
+      document.querySelector("#show-logic").setAttribute("aria-selected", which === "logic" ? "true" : "false");
+      document.querySelector("#show-tags").setAttribute("aria-selected", which === "tags" ? "true" : "false");
+    }
+
+    function openDrawer(name) {
+      document.body.classList.add("drawer-open");
+      document.querySelector("#drawer").setAttribute("aria-hidden", "false");
+      document.querySelectorAll("[data-drawer-panel]").forEach((panel) => {
+        panel.hidden = panel.dataset.drawerPanel !== name;
+      });
+      document.querySelectorAll("[data-drawer-tab]").forEach((tab) => {
+        tab.setAttribute("aria-selected", tab.dataset.drawerTab === name ? "true" : "false");
+      });
+      if (name === "firmware") loadFirmware();
+      if (name === "trend") fillTrendTags();
+    }
+
+    function closeDrawer() {
+      document.body.classList.remove("drawer-open");
+      document.querySelector("#drawer").setAttribute("aria-hidden", "true");
+    }
+
+    function closeRail() {
+      document.body.classList.remove("rail-open");
+    }
+
+    function toggleRail() {
+      if (window.matchMedia("(max-width: 900px)").matches) document.body.classList.toggle("rail-open");
+      else document.body.classList.toggle("rail-collapsed");
+    }
+
+    function connectionBody() {
+      return {
+        protocol: document.querySelector("#protocol").value,
+        host: document.querySelector("#host").value.trim(),
+        port: Number(document.querySelector("#port").value || 0),
+        slot: Number(document.querySelector("#slot").value || 0),
+        rack: Number(document.querySelector("#rack").value || 0),
+        unit: Number(document.querySelector("#unit").value || 1),
+        endpoint: document.querySelector("#endpoint").value.trim(),
+        tag_map: document.querySelector("#tag-map").value
+      };
+    }
+
+    async function importFile(file) {
+      if (!file) return;
+      if (file.name.toLowerCase().endsWith(".acd")) {
+        notice("ACD is binary. Export L5X, or run bench load file.ACD on this computer.");
+        return;
+      }
+      if (file.size > 1500000) { notice("That file is larger than 1.5 MB."); return; }
       try {
-        const payload = await api("/api/inspect", { question: text });
-        state.hot = new Set();
-        (payload.steps || []).forEach((step) => {
-          state.hot.add(step.tag);
-          (step.failed || []).forEach((check) => state.hot.add(check.tag));
-        });
-        if (state.project) { renderLogic(); renderTags(); }
-        const reasons = (payload.steps || []).map((step) => step.reason).join("\n\n");
-        addBubble("trace", "Rung trace · not a model", (payload.note ? payload.note + "\n\n" : "") + (payload.narrative || reasons));
+        const payload = await api("/api/import", { filename: file.name, text: await file.text() });
+        renderProject(payload.project);
+        notice("Loaded " + file.name + ".");
+        refreshStatus();
       } catch (error) {
         notice(error.message);
       }
     }
 
+    function bindDrop(id) {
+      const el = document.querySelector(id);
+      el.addEventListener("dragover", (event) => { event.preventDefault(); el.classList.add("hot"); });
+      el.addEventListener("dragleave", () => el.classList.remove("hot"));
+      el.addEventListener("drop", (event) => {
+        event.preventDefault();
+        el.classList.remove("hot");
+        const file = event.dataTransfer.files && event.dataTransfer.files[0];
+        if (file) importFile(file);
+      });
+    }
+
+    async function loadSample(id) {
+      const payload = await api("/api/sample", { id });
+      renderProject(payload.project);
+      notice("Optional offline sample loaded. This is not a live plant.");
+      refreshStatus();
+    }
+
+    function fillTrendTags() {
+      const select = document.querySelector("#trend-tag");
+      const current = select.value;
+      select.replaceChildren();
+      const tags = (state.project && state.project.tags) || [];
+      if (!tags.length) {
+        const option = document.createElement("option");
+        option.value = "";
+        option.textContent = "Load a program first";
+        select.appendChild(option);
+        return;
+      }
+      tags.forEach((tag) => {
+        const option = document.createElement("option");
+        option.value = tag.name;
+        option.textContent = tag.name;
+        select.appendChild(option);
+      });
+      if (tags.some((tag) => tag.name === current)) select.value = current;
+    }
+
+    function trendChart(rows) {
+      const host = document.querySelector("#trend-chart");
+      host.replaceChildren();
+      if (!rows.length) {
+        const empty = document.createElement("p");
+        empty.className = "fine";
+        empty.textContent = "No samples in that window.";
+        host.appendChild(empty);
+        return;
+      }
+      const values = rows.map((row) => Number(row.value));
+      const min = Math.min.apply(null, values);
+      const max = Math.max.apply(null, values);
+      const width = 640;
+      const height = 180;
+      const pad = 16;
+      const span = (max - min) || 1;
+      const points = rows.map((row, index) => {
+        const x = pad + (index * (width - pad * 2)) / Math.max(rows.length - 1, 1);
+        const y = height - pad - ((Number(row.value) - min) * (height - pad * 2)) / span;
+        return x.toFixed(1) + "," + y.toFixed(1);
+      }).join(" ");
+      host.innerHTML = '<svg viewBox="0 0 ' + width + ' ' + height + '" class="trend" role="img" aria-label="Tag trend"><polyline points="' + points + '"></polyline></svg>';
+    }
+
+    async function runTrend() {
+      if (!state.project) { notice("Load a program before querying the historian."); return; }
+      const tag = document.querySelector("#trend-tag").value;
+      const minutes = Number(document.querySelector("#trend-minutes").value || 30);
+      notice("");
+      try {
+        const payload = await api("/api/tools", { name: "query_tag_history", args: { tag, minutes, limit: 500 } });
+        const rows = (payload.result && payload.result.rows) || [];
+        trendChart(rows);
+        const table = document.querySelector("#trend-table");
+        table.replaceChildren(pairTable(rows.slice(-40).reverse().map((row) => [stamp(row.t), row.tag, row.value]), ["Timestamp", "Tag", "Value"]));
+      } catch (error) {
+        notice(error.message);
+      }
+    }
+
+    function uptime(seconds) {
+      const total = Number(seconds) || 0;
+      const hours = Math.floor(total / 3600);
+      const minutes = Math.floor((total % 3600) / 60);
+      if (hours) return hours + "h " + minutes + "m";
+      return minutes + "m " + (total % 60) + "s";
+    }
+
+    function renderFirmware(payload) {
+      const runtime = payload.runtime || {};
+      document.querySelector("#fw-version").textContent = "Running " + (runtime.version || "unknown");
+      document.querySelector("#fw-build").textContent = (runtime.build || "") + " · " + (runtime.python ? "Python " + runtime.python : "");
+      document.querySelector("#fw-runtime").textContent = (runtime.platform || "") + " · up " + uptime(runtime.uptimeSeconds) + " · network " + (runtime.network || "none") + " · writes " + (runtime.writes || "refused");
+      const current = payload.current;
+      document.querySelector("#fw-current").textContent = current
+        ? "Ledger marked applied: " + (current.version || current.filename) + " · " + current.filename
+        : "Ledger: no package marked applied. The running build is unchanged until you install a package yourself and restart.";
+      const list = document.querySelector("#fw-drivers");
+      list.replaceChildren();
+      (runtime.drivers || []).forEach((driver) => {
+        const item = document.createElement("li");
+        const led = document.createElement("span");
+        led.className = "led " + (driver.installed ? "ok" : "");
+        const text = document.createElement("span");
+        text.textContent = driver.label + (driver.installed ? " · installed" : " · not installed (core still runs)");
+        item.append(led, text);
+        list.appendChild(item);
+      });
+      const history = document.querySelector("#fw-history");
+      history.replaceChildren();
+      (payload.history || []).forEach((item) => {
+        const row = document.createElement("article");
+        row.className = "evidence";
+        const title = document.createElement("strong");
+        title.textContent = item.filename + " · " + item.status;
+        const meta = document.createElement("p");
+        meta.className = "fine mono";
+        meta.textContent = item.sha256 + " · " + item.integrity + (item.version ? " · " + item.version : "");
+        const detail = document.createElement("p");
+        detail.className = "fine";
+        detail.textContent = item.detail || "";
+        row.append(title, meta, detail);
+        if (item.integrity === "verified" && item.status !== "rejected") {
+          const use = document.createElement("button");
+          use.type = "button";
+          use.className = "ghost";
+          use.textContent = "Use this package";
+          use.addEventListener("click", () => {
+            state.firmwareId = item.id;
+            document.querySelector("#fw-apply").disabled = false;
+            notice("Selected " + item.filename + ".");
+          });
+          row.appendChild(use);
+        }
+        history.appendChild(row);
+      });
+      if (!(payload.history || []).length) {
+        const empty = document.createElement("p");
+        empty.className = "fine";
+        empty.textContent = "No upgrade packages yet.";
+        history.appendChild(empty);
+      }
+    }
+
+    function renderFirmwareResult(payload) {
+      const host = document.querySelector("#fw-result");
+      host.replaceChildren();
+      if (payload.package) {
+        state.firmwareId = payload.package.id;
+        document.querySelector("#fw-apply").disabled = payload.package.integrity !== "verified";
+        const sha = document.createElement("p");
+        sha.className = "mono";
+        sha.textContent = "SHA-256 " + (payload.sha256 || payload.package.sha256 || "");
+        host.appendChild(sha);
+      }
+      const steps = document.querySelector("#fw-steps");
+      steps.replaceChildren();
+      (payload.steps || []).forEach((step) => {
+        const item = document.createElement("li");
+        item.textContent = step;
+        steps.appendChild(item);
+      });
+      document.querySelector("#fw-command").textContent = payload.command || "";
+      if (payload.history || payload.runtime) {
+        renderFirmware({
+          runtime: (state.firmware && state.firmware.runtime) || (payload.runtime || {}),
+          current: payload.current != null ? payload.current : (state.firmware && state.firmware.current),
+          history: payload.history || []
+        });
+      }
+    }
+
+    async function loadFirmware() {
+      try {
+        const payload = await api("/api/firmware");
+        state.firmware = payload;
+        renderFirmware(payload);
+      } catch (error) {
+        notice(error.message);
+      }
+    }
+
+    async function uploadFirmware(file) {
+      if (!file) { notice("Choose an offline upgrade package."); return; }
+      const headers = { "content-type": "application/octet-stream", "x-filename": file.name };
+      const expected = document.querySelector("#fw-checksum").value.trim();
+      if (expected) headers["x-checksum"] = expected;
+      notice("");
+      const response = await fetch("/api/firmware/upload", { method: "POST", headers, body: file });
+      const payload = await response.json();
+      if (!response.ok) {
+        notice(payload.error || "Upload failed");
+        if (payload.history) renderFirmwareResult(payload);
+        return;
+      }
+      renderFirmwareResult(payload);
+      loadFirmware();
+    }
+
+    async function downloadFile(path, filename) {
+      const response = await fetch(path);
+      if (!response.ok) {
+        let message = "Download failed";
+        try { message = (await response.json()).error || message; } catch (error) { /* keep message */ }
+        throw new Error(message);
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      try { localStorage.setItem("birddog.theme", theme); } catch (error) { /* ignore */ }
+      document.querySelector("#theme-light").setAttribute("aria-pressed", theme === "light" ? "true" : "false");
+      document.querySelector("#theme-dark").setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+    }
+
+    function applyContrast(on) {
+      document.documentElement.setAttribute("data-contrast", on ? "on" : "off");
+      try { localStorage.setItem("birddog.contrast", on ? "on" : "off"); } catch (error) { /* ignore */ }
+      document.querySelector("#theme-contrast").setAttribute("aria-pressed", on ? "true" : "false");
+    }
+
     document.querySelector("#ask").addEventListener("submit", (event) => {
       event.preventDefault();
-      const text = question.value.trim();
-      if (!text) return;
-      ask(text);
+      runDiagnostic("trace", question.value.trim());
     });
-    document.querySelector("#inspect").addEventListener("click", inspect);
-    document.querySelector("#show-logic").addEventListener("click", () => {
-      state.view = "logic";
-      if (!state.project) return;
-      document.querySelector("#logic").hidden = false;
-      document.querySelector("#tags").hidden = true;
+    document.querySelector("#search-code").addEventListener("click", () => runDiagnostic("search", question.value.trim()));
+    document.querySelector("#show-logic").addEventListener("click", () => { if (state.project) showCode("logic"); });
+    document.querySelector("#show-tags").addEventListener("click", () => { if (state.project) showCode("tags"); });
+    document.querySelector("#show-all").addEventListener("click", () => {
+      state.routine = null;
+      if (state.project) { showCode("logic"); renderLogic(); }
     });
-    document.querySelector("#show-tags").addEventListener("click", () => {
-      state.view = "tags";
-      if (!state.project) return;
-      document.querySelector("#logic").hidden = true;
-      document.querySelector("#tags").hidden = false;
+    document.querySelectorAll("[data-workspace-tab]").forEach((button) => {
+      button.addEventListener("click", () => setWorkspace(button.dataset.workspaceTab));
     });
+    document.querySelector("#nav-toggle").addEventListener("click", toggleRail);
+    document.querySelector("#backdrop").addEventListener("click", () => { closeDrawer(); closeRail(); });
+    document.querySelector("#close-drawer").addEventListener("click", closeDrawer);
+    document.querySelectorAll("[data-drawer-tab]").forEach((tab) => {
+      tab.addEventListener("click", () => openDrawer(tab.dataset.drawerTab));
+    });
+    document.querySelector("#health-plc").addEventListener("click", () => openDrawer("connection"));
+    document.querySelector("#health-program").addEventListener("click", () => openDrawer("program"));
+    document.querySelector("#health-history").addEventListener("click", () => openDrawer("trend"));
+    document.querySelector("#health-engine").addEventListener("click", () => {
+      if (state.project) { setWorkspace("ask"); question.focus(); }
+      else document.querySelector("#welcome").scrollIntoView();
+    });
+    document.querySelector("#open-connection").addEventListener("click", () => openDrawer("connection"));
+    document.querySelector("#open-firmware").addEventListener("click", () => openDrawer("firmware"));
+    document.querySelector("#rail-program").addEventListener("click", () => { openDrawer("program"); closeRail(); });
+    document.querySelector("#rail-firmware").addEventListener("click", () => { openDrawer("firmware"); closeRail(); });
     document.querySelector("#connection").addEventListener("input", () => { state.connectionDirty = true; });
     document.querySelector("#protocol").addEventListener("change", () => { state.connectionDirty = true; syncProtocolFields(); });
-    document.querySelector("#model").addEventListener("change", async (event) => {
-      try { await api("/api/model", { model: event.target.value }); }
-      catch (error) { notice(error.message); }
-    });
     document.querySelector("#connection").addEventListener("submit", async (event) => {
       event.preventDefault();
       notice("");
@@ -728,44 +1467,72 @@
       notice("");
       try {
         state.connectionDirty = false;
-        const status = await api("/api/connection", connectionBody());
-        renderStatus(status);
-        const probed = await api("/api/connection/test", {});
-        renderStatus(probed);
+        renderStatus(await api("/api/connection", connectionBody()));
+        renderStatus(await api("/api/connection/test", {}));
       } catch (error) {
         notice(error.message);
       }
     });
-    function connectionBody() {
-      return {
-        protocol: document.querySelector("#protocol").value,
-        host: document.querySelector("#host").value.trim(),
-        port: Number(document.querySelector("#port").value || 0),
-        slot: Number(document.querySelector("#slot").value || 0),
-        rack: Number(document.querySelector("#rack").value || 0),
-        unit: Number(document.querySelector("#unit").value || 1),
-        endpoint: document.querySelector("#endpoint").value.trim(),
-        tag_map: document.querySelector("#tag-map").value
-      };
-    }
     document.querySelector("#pick").addEventListener("click", () => document.querySelector("#file").click());
-    document.querySelector("#file").addEventListener("change", async (event) => {
+    document.querySelector("#pick-drawer").addEventListener("click", () => document.querySelector("#file").click());
+    document.querySelector("#file").addEventListener("change", (event) => {
       const file = event.target.files[0];
       event.target.value = "";
-      if (!file) return;
-      if (file.name.toLowerCase().endsWith(".acd")) {
-        notice("ACD is binary. Export L5X, or run bench load file.ACD on this computer.");
-        return;
-      }
-      if (file.size > 1500000) { notice("That file is larger than 1.5 MB."); return; }
+      if (file) importFile(file);
+    });
+    bindDrop("#dropzone");
+    bindDrop("#dropzone-program");
+    document.querySelector("#try-sample").addEventListener("click", async () => {
+      const rockwell = state.samples.find((sample) => sample.id === "rockwell") || state.samples[0];
+      if (!rockwell) { notice("No offline sample is available."); return; }
+      try { await loadSample(rockwell.id); }
+      catch (error) { notice(error.message); }
+    });
+    document.querySelector("#explorer-search").addEventListener("input", filterExplorer);
+    document.querySelector("#trend-run").addEventListener("click", runTrend);
+    document.querySelector("#fw-upload").addEventListener("click", () => uploadFirmware(document.querySelector("#fw-file").files[0]));
+    document.querySelector("#fw-drop").addEventListener("dragover", (event) => event.preventDefault());
+    document.querySelector("#fw-drop").addEventListener("drop", (event) => {
+      event.preventDefault();
+      const file = event.dataTransfer.files && event.dataTransfer.files[0];
+      if (file) uploadFirmware(file);
+    });
+    document.querySelector("#fw-apply").addEventListener("click", async () => {
+      if (!state.firmwareId) { notice("Stage a package or choose one from the history."); return; }
+      notice("");
       try {
-        const payload = await api("/api/import", { filename: file.name, text: await file.text() });
-        renderProject(payload.project);
-        notice("Loaded " + file.name + ".");
-        refreshStatus();
+        const payload = await api("/api/firmware/apply", { id: state.firmwareId });
+        renderFirmwareResult(payload);
+        loadFirmware();
       } catch (error) {
         notice(error.message);
       }
+    });
+    document.querySelector("#fw-rollback").addEventListener("click", async () => {
+      notice("");
+      try {
+        const payload = await api("/api/firmware/rollback", {});
+        renderFirmwareResult(payload);
+        loadFirmware();
+      } catch (error) {
+        notice(error.message);
+      }
+    });
+    document.querySelector("#fw-export").addEventListener("click", async () => {
+      try { await downloadFile("/api/firmware/export", "birddog-diagnostics.zip"); }
+      catch (error) { notice(error.message); }
+    });
+    document.querySelector("#fw-manifest").addEventListener("click", async () => {
+      try { await downloadFile("/api/firmware/manifest", "birddog-manifest.json"); }
+      catch (error) { notice(error.message); }
+    });
+    document.querySelector("#theme-light").addEventListener("click", () => applyTheme("light"));
+    document.querySelector("#theme-dark").addEventListener("click", () => applyTheme("dark"));
+    document.querySelector("#theme-contrast").addEventListener("click", () => {
+      applyContrast(document.documentElement.getAttribute("data-contrast") !== "on");
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") { closeDrawer(); closeRail(); }
     });
 
     async function refreshStatus() {
@@ -774,28 +1541,25 @@
     }
 
     async function boot() {
+      applyTheme(document.documentElement.getAttribute("data-theme") || "dark");
+      applyContrast(document.documentElement.getAttribute("data-contrast") === "on");
       try {
         const [status, program, samples] = await Promise.all([api("/api/status"), api("/api/state"), api("/api/samples")]);
         renderStatus(status);
         renderProject(program.project);
+        state.samples = samples.samples || [];
         const vendors = document.querySelector("#vendors");
-        for (const sample of samples.samples) {
+        state.samples.forEach((sample) => {
           const button = document.createElement("button");
           button.type = "button";
           button.className = "ghost";
           button.textContent = sample.label;
           button.addEventListener("click", async () => {
-            try {
-              const payload = await api("/api/sample", { id: sample.id });
-              renderProject(payload.project);
-              notice("Optional sample loaded. This is not a live plant.");
-              refreshStatus();
-            } catch (error) {
-              notice(error.message);
-            }
+            try { await loadSample(sample.id); }
+            catch (error) { notice(error.message); }
           });
           vendors.appendChild(button);
-        }
+        });
       } catch (error) {
         notice(error.message);
       }

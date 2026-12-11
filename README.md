@@ -1,18 +1,18 @@
 # Bird Dog
 
-Bird Dog is a local, read-only agent for data center PLC commissioning and operations. It runs on the computer in front of you, talks to a local Ollama model, and shows each tool call while it inspects a real controller export, live tags, and the historian on this machine.
+Bird Dog is a standalone, read-only diagnostic console for data center PLC commissioning and operations. It runs on the computer in front of you. Diagnostics are ordinary Python: rung and interlock traces, alarm and permissive scans, live-tag comparisons, code search, and a plain-English field summary. There is no model and no call off the machine.
 
 It covers chillers, CRAHs and CRACs, generators, ATS and switchgear, UPS, and EPMS/BMS. It does not download, force, or write to a controller. A person still makes the edit in the vendor's programming software.
 
-Nothing is loaded until you import an export or connect a PLC. An optional offline sample (a chiller / ATS / generator permissive interlock, in seven vendor exports) is there for parser checks with no controller on the network. It is labeled as a sample and it is not the app.
+Nothing is loaded until you import an export or connect a PLC. An optional offline sample (a chiller / ATS / generator permissive interlock, in seven vendor exports) is there for checks with no controller on the network. It is labeled as a sample and it is not a live plant.
 
 Exports larger than 1.5 MB, IF conditions longer than 8000 characters, and a single IF that writes more than 64 coils are refused with an error on the page.
 
+The install is a virtualenv and the Python standard library plus FastAPI. A field laptop does not need a GPU, a model download, or a network connection after the packages are on disk.
+
 ## Install on a computer (Mac, Windows, Linux)
 
-The install script creates a virtualenv, installs Bird Dog (the `plc-bench` package), and then checks for [Ollama](https://ollama.com). If Ollama is missing it offers to install it when you are at the keyboard, or prints the exact next step when you are not. While the computer is online it pulls `qwen2.5-coder:7b`. Use `qwen2.5-coder:14b` when the machine has the memory. After that, the agent runs with the network disconnected.
-
-Python 3.11 or newer is required. 16 GB is tight for a 7B coder model. 24 GB is more comfortable. 32 GB is a better fit next to the 14B model, the historian, and a browser.
+Python 3.11 or newer is required. The running process is a small local web server, a SQLite file, and the parsers. Optional PLC packages are only needed when you read a live controller.
 
 ### Mac, including a Mac mini
 
@@ -22,7 +22,7 @@ scripts/install_mac.sh
 scripts/run_mac.sh
 ```
 
-Open http://127.0.0.1:4747.
+Open the page on this computer, port 4747.
 
 To start it at login, after the install:
 
@@ -37,6 +37,8 @@ launchctl load ~/Library/LaunchAgents/com.bench.plc.plist
 powershell -ExecutionPolicy Bypass -File scripts\install_win.ps1
 scripts\run_win.bat
 ```
+
+Or double-click `install-and-run.bat`. It creates `.venv`, installs Bird Dog, and starts the page on port 4747.
 
 ### Linux
 
@@ -53,41 +55,47 @@ sed "s|__BENCH_ROOT__|$PWD|g" scripts/bench.service | sudo tee /etc/systemd/syst
 sudo systemctl enable --now bench.service
 ```
 
-Skip the Ollama step with `PLC_BENCH_SKIP_OLLAMA=1`. Force the installer with `PLC_BENCH_INSTALL_OLLAMA=1`. Pick a different model with `OLLAMA_MODEL=qwen2.5-coder:14b`.
-
 ### Docker
 
 ```bash
 docker compose up --build
 ```
 
-The container publishes port 4747. Stop it with `docker compose down`. Data lives in `./data` on the host. Ollama stays on the host; the native install above is the path that chats with a local model.
+The container publishes port 4747. Stop it with `docker compose down`. Data lives in `./data` on the host.
 
 ### Air-gapped computer
 
-Build the bundle on a machine of the same kind that still has internet (a Mac for a Mac mini, Windows for a Windows PC, Linux for a Linux box). Wheels match that operating system. Pull the model before you disconnect.
+Build the bundle on a machine of the same kind that still has a package index (a Mac for a Mac mini, Windows for a Windows PC, Linux for a Linux box). Wheels match that operating system. The bundle does not include a model runtime.
 
 ```bash
-ollama pull qwen2.5-coder:7b
 scripts/build_offline_bundle.sh
 ```
 
 On Windows:
 
 ```powershell
-ollama pull qwen2.5-coder:7b
 powershell -ExecutionPolicy Bypass -File scripts\build_offline_bundle.ps1
 ```
 
-Copy `dist/plc-bench-offline.tar.gz` (or the `.zip` on Windows) to the air-gapped computer on a USB stick, unpack it, and run the install script for that system. The install sees the `wheels` folder and uses `pip install --no-index`, so it does not contact the network. It does not try to download Ollama or a model. Optional PLC packages (pylogix, python-snap7, asyncua, pymodbus, fastmcp, acd-tools) are already in the bundle.
+Copy `dist/plc-bench-offline.tar.gz` (or the `.zip` on Windows) to the air-gapped computer, unpack it, and run the install script for that system. The install sees the `wheels` folder and uses `pip install --no-index`, so it does not contact the network. Optional PLC packages (pylogix, python-snap7, asyncua, pymodbus, fastmcp, acd-tools) are already in the bundle.
 
 ## What you do on the page
 
-The status row shows Ollama, the model picker (from the models installed in local Ollama), the PLC, the loaded program, and the historian.
+With no program loaded, the workspace is a three-step start: load an export or the optional offline sample, optionally open the read-only plant connection, then run a diagnostic.
 
-If Ollama is not running, the page says so and lists the install and `ollama pull` steps. It does not invent an answer. You can still open the parsed logic and tags, and run a rung trace that is labeled as not a model answer.
+The status row shows the PLC, the loaded program, deterministic diagnostics, and the historian. Light, dark, and high-contrast modes stay on this browser.
 
-Ask a question in the chat. The agent calls read-only tools and each call, with the evidence it returned, is shown in the transcript:
+Diagnostics are code:
+
+- trace why an output or permissive is off, or why a latch is sealed
+- list active alarms, trips, and holding permissives from tag names and values
+- compare output coils with the logic evaluated from the latest values
+- search routine text
+- write a field status summary for a general-contractor handoff
+
+Each result shows the read-only tool evidence: tag values, rung numbers, and historian timestamps. A rung trace is labeled as not a model answer.
+
+The same reads are available as tools:
 
 - `list_programs_and_routines`
 - `search_plc_code`
@@ -97,9 +105,19 @@ Ask a question in the chat. The agent calls read-only tools and each call, with 
 - `read_live_tags`
 - `query_tag_history` (a parameterized SQL time window on the local historian)
 
-The PLC panel saves a host and protocol without editing TOML by hand. Test reachability opens a TCP socket and closes it. Nothing is written. Rockwell uses EtherNet/IP (`logix` / pylogix, or `plctag`). Siemens uses S7comm or OPC UA. Schneider and CODESYS use Modbus TCP or OPC UA.
+The plant-connection drawer saves a host and protocol without editing TOML by hand. Test reachability opens a TCP socket and closes it. Nothing is written. Rockwell uses EtherNet/IP (`logix` / pylogix, or `plctag`). Siemens uses S7comm or OPC UA. Schneider and CODESYS use Modbus TCP or OPC UA.
 
 Restart is not required after saving a connection from the page. `bench.toml` is updated next to the process when the page can see that path.
+
+## Firmware and offline upgrades
+
+The firmware drawer shows the running version, build, Python, platform, uptime, and which optional read drivers are installed. It does not contact the network.
+
+Upload a `.zip`, `.tar.gz`, `.tgz`, or `.whl` from this computer. Bird Dog computes the SHA-256, checks an optional expected checksum, and validates a `manifest.json` (`product` must be `bird-dog` or `plc-bench`) or a `plc-bench` wheel metadata record. Unsafe archive paths are refused. A verified package is staged under `data/upgrades`.
+
+Apply and roll back update the local ledger only. Bird Dog does not execute the archive and does not write to a PLC. A wheel shows the offline `pip install --no-index` command for you to run yourself, then restart.
+
+Download a diagnostics zip or an update manifest from the same drawer when you need to carry status to another air-gapped site.
 
 ## One-command run from a checkout
 
@@ -142,7 +160,7 @@ The process polls about every two seconds when a driver is configured, stores a 
 .venv/bin/pip install -e '.[rockwell]'
 ```
 
-`logix` uses pylogix (Apache-2.0) and reads controller tags by the names in the L5X. For the libplctag wrapper (MPL-2.0), install the `plctag` package yourself and choose `plctag` on the page. The agent only calls read.
+`logix` uses pylogix (Apache-2.0) and reads controller tags by the names in the L5X. For the libplctag wrapper (MPL-2.0), install the `plctag` package yourself and choose `plctag` on the page. Reads only.
 
 ### Siemens (OPC UA or S7comm)
 
@@ -170,17 +188,9 @@ Modbus addresses look like `coil:0`, `discrete:10`, `holding:4`, and `input:2`.
 
 Point the tag map at the symbols in the PLCopen or `.exp` export, then choose `opcua` or `modbus`.
 
-## Ollama
-
-The agent talks only to loopback (`http://127.0.0.1:11434` unless `bench.toml` or `OLLAMA_HOST` names another loopback URL). The model picker lists whatever `/api/tags` returns. Preferred models, when they are installed, are `qwen2.5-coder:14b` and then `qwen2.5-coder:7b`.
-
-```bash
-ollama pull qwen2.5-coder:7b
-```
-
 ## Other local clients
 
-The same read-only tools are available over MCP:
+The same read-only tools are available over MCP for a program on this computer:
 
 ```bash
 .venv/bin/pip install -e '.[mcp]'
@@ -193,13 +203,13 @@ Anything that is not one of the seven read tools, including a write, is refused 
 
 ## Binding the page
 
-The default listen address is `127.0.0.1:4747`, which is only this computer. On the plant PC, bind the process NIC explicitly:
+The default listen address is loopback port 4747, which is only this computer. On the plant PC, bind the process NIC explicitly:
 
 ```bash
 .venv/bin/bench --host 192.168.1.50 --port 4747
 ```
 
-Do that only after Wi-Fi is off and that address is the process VLAN. State-changing requests from another site are refused.
+Do that only on the process VLAN. State-changing requests from another site are refused.
 
 ## Tests
 
@@ -208,7 +218,7 @@ Do that only after Wi-Fi is off and that address is the process VLAN. State-chan
 .venv/bin/pytest
 ```
 
-The tests parse every vendor sample, trace the chiller permissive, exercise the read-only drivers with stand-in clients, run the Ollama tool loop against a fake local Ollama server, and check the page, the connection form, and cross-site rejection. Optional PLC packages are not required.
+The tests parse every vendor sample, trace the chiller permissive, exercise the read-only drivers with stand-in clients, run the deterministic diagnostics, check the firmware ledger, and check the page, the connection form, and cross-site rejection. Optional PLC packages are not required.
 
 ## Licenses
 
