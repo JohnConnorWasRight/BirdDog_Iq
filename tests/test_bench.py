@@ -296,7 +296,7 @@ def test_api_loads_optional_sample_and_keeps_sessions(tmp_path: Path, monkeypatc
     monkeypatch.delenv("OLLAMA_URL", raising=False)
     monkeypatch.delenv("OLLAMA_MODEL", raising=False)
     app = create_app(
-        Config(ollama_url="http://127.0.0.1:9"),
+        Config(),
         db_path=tmp_path / "sessions",
         poll=False,
     )
@@ -307,23 +307,32 @@ def test_api_loads_optional_sample_and_keeps_sessions(tmp_path: Path, monkeypatc
         assert "BIRD DOG" in page.text
         assert "carbon-fiber" in page.text
         assert "Optional offline sample" in page.text
+        assert "READ-ONLY LOCKED" in page.text
         assert "escapeHtml(rung.program)" in page.text
         assert "${rung.program}" not in page.text
         assert "Furnace" not in page.text
+        assert "ollama" not in page.text.lower()
         assert client.get("/api/state").json()["project"] is None
-        offline = client.post("/api/chat", json={"question": "Why is the chiller off?"}, headers=HEADERS)
-        assert offline.status_code == 200
-        assert offline.json()["offline"] is True
-        assert offline.json()["answer"] is None
+        offline = client.post(
+            "/api/diagnose",
+            json={"kind": "trace", "question": "Why is the chiller off?"},
+            headers=HEADERS,
+        )
+        assert offline.status_code == 400
+        assert "No PLC program" in offline.json()["error"]
         too_big = client.post(
-            "/api/chat",
+            "/api/diagnose",
             content=b'{"question":"' + (b"a" * 1_700_000) + b'"}',
             headers={**HEADERS, "content-type": "application/json"},
         )
         assert too_big.status_code == 413
-        blocked = client.post("/api/chat", json={"question": "hi"})
+        blocked = client.post("/api/diagnose", json={"kind": "summary"})
         assert blocked.status_code == 403
-        cross = client.post("/api/chat", json={"question": "hi"}, headers={"sec-fetch-site": "cross-site"})
+        cross = client.post(
+            "/api/diagnose",
+            json={"kind": "summary"},
+            headers={"sec-fetch-site": "cross-site"},
+        )
         assert cross.status_code == 403
         for sample_id in ("rockwell", "siemens-scl", "siemens-simatic", "schneider", "codesys-st", "codesys-plcopen", "codesys-exp"):
             loaded = client.post("/api/sample", json={"id": sample_id}, headers=HEADERS)

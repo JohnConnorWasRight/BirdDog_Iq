@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
-import re
 import secrets
 import threading
 import time
@@ -12,13 +12,13 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 
-from bench.agent import run_agent
 from bench.config import Config, save_config
 from bench.connect import apply_connection, connection_view, test_connection
+from bench.diagnostics import DiagnosticError, run_diagnostics
+from bench.firmware import FirmwareError, FirmwareLedger, offline_command, runtime_info
 from bench.logic import investigate
-from bench.ollama import OllamaOffline, clear_model_cache, endpoint_from, list_models, pick_model, valid_model_name
 from bench.parsers import parse_program
 from bench.scenario import SAMPLES, samples_dir
 from bench.sessions import SessionBook, SessionFull
@@ -26,16 +26,10 @@ from bench.store import Store
 from bench.tools import ToolError, ToolGateway
 
 _MAX_BODY = 1_600_000
+_MAX_UPLOAD = 32_000_000
 _COOKIE_ERROR = "Reload the page so this browser keeps its own program."
-_OFFLINE_MESSAGE = "Ollama is not running on this computer, so no model answered."
-_OFFLINE_STEPS = [
-    "Install Ollama from https://ollama.com if it is not already on this computer.",
-    "Start it in a terminal: ollama serve",
-    "Pull a local coding model while online: ollama pull qwen2.5-coder:7b",
-    "On a machine with the memory, ollama pull qwen2.5-coder:14b is the larger option.",
-    "Leave this page open. Parsed logic and tags stay available without a model.",
-]
-_MODEL_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,80}$")
+_BUSY = "Bird Dog is busy. Try again in a minute."
+_PAGE = Path(__file__).resolve().parent / "web" / "index.html"
 
 
 class NeedsCookie(Exception):
@@ -63,21 +57,22 @@ class _VisitorLimit:
             return True
 
 
-_PAGE = Path(__file__).resolve().parent / "web" / "index.html"
-
-
 def create_app(
     config: Config | None = None,
     db_path: Path | None = None,
     poll: bool = False,
     config_path: Path | None = None,
     narrate_findings: bool = True,
+    upgrades_dir: Path | None = None,
 ) -> FastAPI:
     del narrate_findings
     config = config or Config()
-    sessions = SessionBook(db_path or Path("data/sessions"), config)
+    session_root = db_path or Path("data/sessions")
+    sessions = SessionBook(session_root, config)
+    ledger = FirmwareLedger(upgrades_dir or (Path(session_root).parent / "upgrades"))
     visitors = _VisitorLimit()
     stop = threading.Event()
+    started = time.time()
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -92,13 +87,15 @@ def create_app(
             if thread is not None:
                 thread.join(timeout=3)
             sessions.close()
+            ledger.close()
 
     app = FastAPI(title="Bird Dog", docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.sessions = sessions
     app.state.config = config
     app.state.config_path = config_path
     app.state.stop = stop
-    app.state.model_choice = config.ollama_model
+    app.state.firmware = ledger
+    app.state.started = started
     app.state.plc_test = {"ok": None, "detail": "Not tested yet."}
 
     @app.middleware("http")
@@ -144,7 +141,7 @@ def create_app(
         except NeedsCookie:
             return JSONResponse({"error": _COOKIE_ERROR}, status_code=409)
         except SessionFull:
-            return JSONResponse({"error": "The agent is busy. Try again in a minute."}, status_code=503)
+            return JSONResponse({"error": _BUSY}, status_code=503)
 
     @app.get("/api/status")
     def status(request: Request):
@@ -155,7 +152,7 @@ def create_app(
         except NeedsCookie:
             return JSONResponse({"error": _COOKIE_ERROR}, status_code=409)
         except SessionFull:
-            return JSONResponse({"error": "The agent is busy. Try again in a minute."}, status_code=503)
+            return JSONResponse({"error": _BUSY}, status_code=503)
 
     @app.get("/api/samples")
     def samples() -> dict:
@@ -172,26 +169,159 @@ def create_app(
             ],
         }
 
-    @app.post("/api/model")
-    async def choose_model(request: Request) -> JSONResponse:
-        body, error = await _body(request)
-        if error is not None:
-            return error
-        name = str(body.get("model") or "").strip() if isinstance(body, dict) else ""
-        if name and not valid_model_name(name):
-            return JSONResponse({"error": "That model name is not valid."}, status_code=400)
-        app.state.model_choice = name
-        app.state.config.ollama_model = name
-        _persist(app)
-        clear_model_cache()
+    @app.get("/api/firmware")
+    def firmware_state() -> dict:
+        return {
+            "runtime": runtime_info(app.state.started),
+            "current": ledger.current(),
+            "history": ledger.history(),
+        }
+
+    @app.get("/api/firmware/manifest")
+    def firmware_manifest() -> Response:
+        info = runtime_info(app.state.started)
+        payload = {
+            "product": "bird-dog",
+            "kind": "update-manifest",
+            "version": info["version"],
+            "build": info["build"],
+            "network": "none",
+            "writes": "refused",
+            "drivers": info["drivers"],
+        }
+        return Response(
+            json.dumps(payload, indent=2),
+            media_type="application/json",
+            headers={"content-disposition": 'attachment; filename="birddog-manifest.json"'},
+        )
+
+    @app.get("/api/firmware/export")
+    def firmware_export(request: Request):
         try:
             with _borrow(request) as opened:
                 store, gateway = opened
-                return JSONResponse(_status(app, store, gateway))
+                try:
+                    report = run_diagnostics(gateway, "summary")
+                    summary = report["narrative"]
+                except DiagnosticError as exc:
+                    summary = str(exc)
+                blob = ledger.export_zip(runtime_info(app.state.started), _status(app, store, gateway), summary)
         except NeedsCookie:
             return JSONResponse({"error": _COOKIE_ERROR}, status_code=409)
         except SessionFull:
-            return JSONResponse({"error": "The agent is busy. Try again in a minute."}, status_code=503)
+            return JSONResponse({"error": _BUSY}, status_code=503)
+        return Response(
+            blob,
+            media_type="application/zip",
+            headers={"content-disposition": 'attachment; filename="birddog-diagnostics.zip"'},
+        )
+
+    @app.post("/api/firmware/upload")
+    async def firmware_upload(request: Request):
+        if request.state.fresh:
+            return JSONResponse({"error": _COOKIE_ERROR}, status_code=409)
+        filename = request.headers.get("x-filename") or ""
+        expected = (request.headers.get("x-checksum") or "").strip().lower()
+        if expected and (len(expected) != 64 or any(char not in "0123456789abcdef" for char in expected)):
+            return JSONResponse({"error": "Enter a SHA-256 checksum as 64 hex characters."}, status_code=400)
+        blob, error = await _raw(request, _MAX_UPLOAD)
+        if error is not None:
+            return error
+        try:
+            package = ledger.stage(filename, blob, expected)
+        except FirmwareError as exc:
+            return JSONResponse(
+                {"error": str(exc), "sha256": hashlib.sha256(blob).hexdigest() if blob else "", "history": ledger.history()},
+                status_code=400,
+            )
+        return JSONResponse(
+            {
+                "ok": True,
+                "effect": "ledger",
+                "plcWrite": False,
+                "network": False,
+                "package": package,
+                "sha256": package["sha256"],
+                "steps": [
+                    "SHA-256 " + package["sha256"],
+                    package["detail"],
+                    "Staged in the local upgrades directory.",
+                    "Nothing was written to a controller and nothing was downloaded.",
+                ],
+                "history": ledger.history(),
+            }
+        )
+
+    @app.post("/api/firmware/apply")
+    async def firmware_apply(request: Request):
+        body, error = await _body(request)
+        if error is not None:
+            return error
+        package_id = str(body.get("id") or "").strip() if isinstance(body, dict) else ""
+        if not package_id:
+            return JSONResponse({"error": "Name the staged package to apply."}, status_code=400)
+        if request.state.fresh:
+            return JSONResponse({"error": _COOKIE_ERROR}, status_code=409)
+        try:
+            package = ledger.apply(package_id)
+        except FirmwareError as exc:
+            return JSONResponse({"error": str(exc), "history": ledger.history()}, status_code=400)
+        command = offline_command(package)
+        steps = [
+            "Checksum of the staged file matches the ledger.",
+            "The package is marked applied in the local upgrade ledger.",
+            "No controller was written.",
+            "No network was used.",
+            "Rollback restores the previous ledger entry.",
+        ]
+        if command:
+            steps.append(
+                "To install this wheel on the box, run the offline command, then restart Bird Dog. "
+                "Bird Dog does not run it for you."
+            )
+        else:
+            steps.append("The archive stays staged on disk. Bird Dog does not execute it.")
+        return JSONResponse(
+            {
+                "ok": True,
+                "effect": "ledger",
+                "plcWrite": False,
+                "network": False,
+                "package": package,
+                "command": command,
+                "steps": steps,
+                "current": ledger.current(),
+                "history": ledger.history(),
+            }
+        )
+
+    @app.post("/api/firmware/rollback")
+    async def firmware_rollback(request: Request):
+        _body_unused, error = await _body(request)
+        if error is not None:
+            return error
+        if request.state.fresh:
+            return JSONResponse({"error": _COOKIE_ERROR}, status_code=409)
+        try:
+            package = ledger.rollback()
+        except FirmwareError as exc:
+            return JSONResponse({"error": str(exc), "history": ledger.history()}, status_code=400)
+        return JSONResponse(
+            {
+                "ok": True,
+                "effect": "ledger",
+                "plcWrite": False,
+                "network": False,
+                "package": package,
+                "steps": [
+                    "The applied ledger entry was marked rolled back.",
+                    "The previous package is current again when one was recorded.",
+                    "No controller was written and no network was used.",
+                ],
+                "current": ledger.current(),
+                "history": ledger.history(),
+            }
+        )
 
     @app.post("/api/connection")
     async def save_connection(request: Request) -> JSONResponse:
@@ -214,7 +344,7 @@ def create_app(
         except NeedsCookie:
             return JSONResponse({"error": _COOKIE_ERROR}, status_code=409)
         except SessionFull:
-            return JSONResponse({"error": "The agent is busy. Try again in a minute."}, status_code=503)
+            return JSONResponse({"error": _BUSY}, status_code=503)
 
     @app.post("/api/connection/test")
     async def probe(request: Request) -> JSONResponse:
@@ -227,81 +357,33 @@ def create_app(
         except NeedsCookie:
             return JSONResponse({"error": _COOKIE_ERROR}, status_code=409)
         except SessionFull:
-            return JSONResponse({"error": "The agent is busy. Try again in a minute."}, status_code=503)
+            return JSONResponse({"error": _BUSY}, status_code=503)
         payload["test"] = result
         return JSONResponse(payload)
 
-    @app.post("/api/chat")
-    async def chat(request: Request):
+    @app.post("/api/diagnose")
+    async def diagnose(request: Request):
         body, error = await _body(request)
         if error is not None:
             return error
-        question = body.get("question") if isinstance(body, dict) else None
-        if not isinstance(question, str) or not question.strip():
-            return JSONResponse({"error": "Ask what you want inspected."}, status_code=400)
-        question = question.strip()
+        if not isinstance(body, dict):
+            return JSONResponse({"error": "Send the diagnostic as JSON."}, status_code=400)
+        kind = str(body.get("kind") or "trace")
+        question = body.get("question") if isinstance(body.get("question"), str) else ""
+        tag = body.get("tag") if isinstance(body.get("tag"), str) else ""
         if len(question) > 2000:
             return JSONResponse({"error": "Keep the question under 2000 characters."}, status_code=400)
-        history = _history(body.get("history") if isinstance(body, dict) else None)
-        requested = str(body.get("model") or "").strip() if isinstance(body, dict) else ""
-        if requested and not _MODEL_RE.fullmatch(requested):
-            return JSONResponse({"error": "That model name is not valid."}, status_code=400)
         try:
             with _borrow(request) as opened:
                 _store, gateway = opened
-                endpoint = endpoint_from(app.state.config)
-                models = await asyncio.to_thread(list_models, endpoint)
-                if models is None:
-                    payload = _offline(endpoint)
-                    if _wants_stream(request):
-                        return _stream([payload, {"type": "done"}])
-                    return JSONResponse(payload)
-                choice = requested or app.state.model_choice
-                if choice and choice not in models:
-                    missing = {
-                        "type": "error",
-                        "ok": False,
-                        "offline": False,
-                        "answer": None,
-                        "model": None,
-                        "message": f"{choice} is not installed in local Ollama. Pull it, or pick a model from the list. No answer was invented.",
-                        "events": [],
-                    }
-                    if _wants_stream(request):
-                        return _stream([missing, {"type": "done"}])
-                    return JSONResponse(missing, status_code=400)
-                model = choice or pick_model(models, "")
-                if not model:
-                    payload = _offline(endpoint, message="Ollama is running, but no model is installed, so nothing answered.")
-                    payload["steps"] = [
-                        "Pull a model: ollama pull qwen2.5-coder:7b",
-                        "Or, with more memory: ollama pull qwen2.5-coder:14b",
-                    ]
-                    if _wants_stream(request):
-                        return _stream([payload, {"type": "done"}])
-                    return JSONResponse(payload)
-
-                def work(on_event=None):
-                    return run_agent(
-                        gateway,
-                        question,
-                        endpoint=endpoint,
-                        model=model,
-                        history=history,
-                        on_event=on_event,
-                    )
-
-                if _wants_stream(request):
-                    return _stream_agent(work)
-                try:
-                    events = await asyncio.to_thread(work)
-                except OllamaOffline:
-                    return JSONResponse(_offline(endpoint))
-                return JSONResponse(_chat_payload(events, model))
+                report = await asyncio.to_thread(run_diagnostics, gateway, kind, question, tag)
+                return JSONResponse(report)
+        except DiagnosticError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=400)
         except NeedsCookie:
             return JSONResponse({"error": _COOKIE_ERROR}, status_code=409)
         except SessionFull:
-            return JSONResponse({"error": "The agent is busy. Try again in a minute."}, status_code=503)
+            return JSONResponse({"error": _BUSY}, status_code=503)
 
     @app.post("/api/inspect")
     async def inspect(request: Request) -> JSONResponse:
@@ -360,7 +442,7 @@ def create_app(
         except NeedsCookie:
             return JSONResponse({"error": _COOKIE_ERROR}, status_code=409)
         except SessionFull:
-            return JSONResponse({"error": "The agent is busy. Try again in a minute."}, status_code=503)
+            return JSONResponse({"error": _BUSY}, status_code=503)
 
     @app.post("/api/import")
     async def import_program(request: Request) -> JSONResponse:
@@ -392,7 +474,7 @@ def create_app(
         except NeedsCookie:
             return JSONResponse({"error": _COOKIE_ERROR}, status_code=409)
         except SessionFull:
-            return JSONResponse({"error": "The agent is busy. Try again in a minute."}, status_code=503)
+            return JSONResponse({"error": _BUSY}, status_code=503)
 
     @app.post("/api/sample")
     async def load_sample(request: Request) -> JSONResponse:
@@ -422,7 +504,7 @@ def create_app(
         except NeedsCookie:
             return JSONResponse({"error": _COOKIE_ERROR}, status_code=409)
         except SessionFull:
-            return JSONResponse({"error": "The agent is busy. Try again in a minute."}, status_code=503)
+            return JSONResponse({"error": _BUSY}, status_code=503)
 
     @app.post("/api/tools")
     async def tools(request: Request) -> JSONResponse:
@@ -444,7 +526,7 @@ def create_app(
         except NeedsCookie:
             return JSONResponse({"error": _COOKIE_ERROR}, status_code=409)
         except SessionFull:
-            return JSONResponse({"error": "The agent is busy. Try again in a minute."}, status_code=503)
+            return JSONResponse({"error": _BUSY}, status_code=503)
 
     return app
 
@@ -478,14 +560,7 @@ def _poll(sessions: SessionBook, stop: threading.Event) -> None:
 
 
 def _status(app: FastAPI, store: Store, gateway: ToolGateway) -> dict:
-    config = app.state.config
-    endpoint = endpoint_from(config)
-    models = list_models(endpoint)
-    choice = app.state.model_choice or config.ollama_model
-    selected = None
-    if models:
-        selected = choice if choice and choice in models else pick_model(models, choice)
-    plc = connection_view(config)
+    plc = connection_view(app.state.config)
     plc["driver"] = gateway.driver.name
     plc["lastTest"] = app.state.plc_test
     project = store.project()
@@ -503,21 +578,19 @@ def _status(app: FastAPI, store: Store, gateway: ToolGateway) -> dict:
             "rungCount": len(project.rungs),
             "routineCount": len(routines),
         }
+    runtime = runtime_info(app.state.started)
     return {
-        "ollama": {
-            "ok": models is not None,
-            "endpoint": endpoint,
-            "models": models or [],
-            "model": selected,
-            "choice": choice,
-            "message": None if models is not None else _OFFLINE_MESSAGE,
-            "steps": [] if models is not None else list(_OFFLINE_STEPS),
-        },
+        "runtime": runtime,
         "plc": plc,
         "program": program,
         "historian": {
             "samples": store.sample_count(),
             "retentionDays": store.retention_days,
+        },
+        "firmware": {
+            "version": runtime["version"],
+            "build": runtime["build"],
+            "current": app.state.firmware.current(),
         },
     }
 
@@ -566,116 +639,32 @@ def _state(store: Store, driver) -> dict:
     }
 
 
-def _offline(endpoint: str, message: str | None = None) -> dict:
-    return {
-        "type": "offline",
-        "ok": False,
-        "offline": True,
-        "answer": None,
-        "model": None,
-        "endpoint": endpoint,
-        "message": message or _OFFLINE_MESSAGE,
-        "steps": list(_OFFLINE_STEPS),
-        "events": [],
-    }
-
-
-def _chat_payload(events: list[dict], model: str) -> dict:
-    answer = ""
-    for event in events:
-        if event.get("type") == "answer":
-            answer = str(event.get("text") or "")
-    error = next((event for event in events if event.get("type") == "error"), None)
-    return {
-        "ok": error is None,
-        "offline": False,
-        "model": model,
-        "answer": answer or None,
-        "message": None if error is None else error.get("message"),
-        "events": events,
-    }
-
-
-def _history(raw: object) -> list[dict]:
-    if not isinstance(raw, list):
-        return []
-    cleaned = []
-    for item in raw[-8:]:
-        if not isinstance(item, dict):
-            continue
-        role = item.get("role")
-        content = item.get("content")
-        if role in {"user", "assistant"} and isinstance(content, str) and content.strip():
-            cleaned.append({"role": role, "content": content.strip()[:2000]})
-    return cleaned
-
-
-def _wants_stream(request: Request) -> bool:
-    return "text/event-stream" in request.headers.get("accept", "")
-
-
-def _stream(events: list[dict]) -> StreamingResponse:
-    async def chunks():
-        for event in events:
-            yield _sse(event)
-
-    return StreamingResponse(chunks(), media_type="text/event-stream")
-
-
-def _stream_agent(work) -> StreamingResponse:
-    async def chunks():
-        loop = asyncio.get_running_loop()
-        queue: asyncio.Queue = asyncio.Queue()
-
-        def on_event(event: dict) -> None:
-            loop.call_soon_threadsafe(queue.put_nowait, event)
-
-        async def runner() -> None:
-            try:
-                await asyncio.to_thread(work, on_event)
-            except OllamaOffline as exc:
-                await queue.put({"type": "offline", "ok": False, "offline": True, "answer": None, "message": str(exc), "steps": list(_OFFLINE_STEPS)})
-            except Exception as exc:
-                await queue.put({"type": "error", "message": str(exc)})
-            finally:
-                await queue.put(None)
-
-        task = asyncio.create_task(runner())
-        while True:
-            event = await queue.get()
-            if event is None:
-                yield _sse({"type": "done"})
-                break
-            yield _sse(event)
-        await task
-
-    return StreamingResponse(chunks(), media_type="text/event-stream")
-
-
-def _sse(event: dict) -> str:
-    kind = str(event.get("type") or "message")
-    return f"event: {kind}\ndata: {json.dumps(event)}\n\n"
-
-
-async def _body(request: Request) -> tuple[object, JSONResponse | None]:
+async def _raw(request: Request, limit: int) -> tuple[bytes, JSONResponse | None]:
     length = request.headers.get("content-length")
     if length is not None:
         try:
             declared = int(length)
         except ValueError:
-            return {}, JSONResponse({"error": "Bad request."}, status_code=400)
-        if declared > _MAX_BODY:
-            return {}, JSONResponse({"error": "That upload is too large."}, status_code=413)
+            return b"", JSONResponse({"error": "Bad request."}, status_code=400)
+        if declared > limit:
+            return b"", JSONResponse({"error": "That upload is too large."}, status_code=413)
     chunks: list[bytes] = []
     size = 0
     async for chunk in request.stream():
         size += len(chunk)
-        if size > _MAX_BODY:
-            return {}, JSONResponse({"error": "That upload is too large."}, status_code=413)
+        if size > limit:
+            return b"", JSONResponse({"error": "That upload is too large."}, status_code=413)
         chunks.append(chunk)
-    if not chunks:
+    return b"".join(chunks), None
+
+
+async def _body(request: Request) -> tuple[object, JSONResponse | None]:
+    raw, error = await _raw(request, _MAX_BODY)
+    if error is not None:
+        return {}, error
+    if not raw:
         return {}, None
     try:
-        return json.loads(b"".join(chunks)), None
+        return json.loads(raw), None
     except json.JSONDecodeError:
         return {}, None

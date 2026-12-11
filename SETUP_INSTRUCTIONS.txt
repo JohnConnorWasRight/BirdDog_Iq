@@ -1,79 +1,87 @@
 BIRD DOG - SETUP INSTRUCTIONS
 =============================
 
-Bird Dog is a local, read-only agent for data center PLC commissioning and
-troubleshooting. It reads exported PLC programs, live tags, and its own local
-historian, and answers in plain English using a local Ollama model.
+Bird Dog is a standalone, read-only diagnostic console for data center PLC
+commissioning and troubleshooting. It reads exported PLC programs, live tags,
+and its own local historian, and explains what it found in plain English.
+The explanation is code on this computer. There is no model and no internet
+connection while it runs.
 It never writes to, forces, or downloads to a controller.
 
 You need:
-  - Python 3.11 or newer  (https://www.python.org/downloads/)
-  - Ollama                (https://ollama.com/download)
-  - Internet for the first install only. After that it runs offline.
+  - Python 3.11 or newer, already installed on this computer
+  - No model runtime
+  - No network after the install files are on the machine
+
+The running program is small: a local web page, SQLite, and the parsers.
+A GPU is not required.
 
 
 WINDOWS
 -------
-1. Unzip bird-dog.zip to a folder, for example C:\BirdDog.
+1. Unzip the Bird Dog folder, for example C:\BirdDog.
 2. Double-click install-and-run.bat.
-   It finds Python, creates .venv, installs Bird Dog with all four live PLC
-   drivers (Rockwell, Siemens, Modbus, OPC UA), checks Ollama and the model,
-   starts Bird Dog, and opens http://127.0.0.1:4747 in your browser.
-3. If Ollama is missing, install it from https://ollama.com/download, then run:
-       ollama pull qwen2.5-coder:7b
-   and double-click install-and-run.bat again.
-4. To start it again later, double-click install-and-run.bat
+   It finds Python, creates .venv, installs Bird Dog (and the four read
+   drivers when the wheels or a package index is available), starts Bird Dog,
+   and opens the page on this PC at port 4747.
+3. To start it again later, double-click install-and-run.bat
    (or scripts\run_win.bat after it has been installed once).
+
+On an air-gapped PC, use the offline bundle so a wheels folder is present.
+The installer then uses that folder and does not contact a network.
 
 Manual alternative (PowerShell, in the unzipped folder):
        py -3 -m venv .venv
        .venv\Scripts\pip install -e ".[rockwell,siemens,modbus,opcua]"
        .venv\Scripts\bench
-   Then open http://127.0.0.1:4747.
+   Then open the page on this PC, port 4747.
 
 
 MAC
 ---
-1. Unzip bird-dog.zip and open Terminal in that folder.
+1. Unzip the folder and open Terminal there.
 2. Run:
        chmod +x scripts/install_mac.sh scripts/run_mac.sh
        scripts/install_mac.sh
        scripts/run_mac.sh
-   install_mac.sh creates .venv and installs Bird Dog. To get all four live
-   PLC drivers, also run:
+   install_mac.sh creates .venv and installs Bird Dog. For the four live
+   read drivers, also run:
        .venv/bin/pip install -e '.[rockwell,siemens,modbus,opcua]'
-3. If Ollama is missing, install it from https://ollama.com/download/mac
-   (or: brew install ollama), then run:
-       ollama pull qwen2.5-coder:7b
-4. Open http://127.0.0.1:4747.
+3. Open the page on this Mac, port 4747.
    To start it again later: scripts/run_mac.sh
 
 
-WHICH OLLAMA MODEL TO PULL
---------------------------
-  Standard laptops (CPU, 16-32 GB RAM):   ollama pull qwen2.5-coder:7b
-  Computers with a 12-16 GB+ GPU:        ollama pull qwen2.5-coder:14b
-  Computers with a 24 GB+ GPU:           ollama pull qwen2.5-coder:32b
-
-Bird Dog's model picker lists whatever Ollama has installed. If more than one
-is installed, pick the largest your machine runs comfortably.
-Check installed models with:  ollama list
+LINUX
+-----
+       chmod +x scripts/install_linux.sh scripts/run_linux.sh
+       scripts/install_linux.sh
+       scripts/run_linux.sh
 
 
 LOAD THE PLC PROGRAM
 --------------------
-Drop an exported program onto the page (files over 1.5 MB are refused):
+The first screen is three steps.
+
+Step 1. Drop an exported program onto the page (files over 1.5 MB are refused):
   Rockwell ControlLogix / CompactLogix : .L5X  (export from Studio 5000)
   Siemens S7 (TIA Portal)              : .scl / .st, or SimaticML .xml
   Schneider Electric                   : .xef
   CODESYS                              : .st, PLCopen .xml, .exp
 
+Or click "Try Offline Chiller / ATS / Generator Sample". That file is labeled
+as an optional offline sample. It is not a live plant.
+
+Step 2. Connecting a controller is optional. The sample and any loaded export
+work with no PLC.
+
+Step 3. Run a starter diagnostic or trace a rung. Results are deterministic
+and show the tag values, rung numbers, and historian timestamps they used.
+
 
 CONNECT READ-ONLY TO A LIVE PLC
 -------------------------------
-Use the PLC connection panel on the page: enter the PLC IP and pick the
-protocol, then click Test. Test only opens and closes a TCP connection.
-Bird Dog only reads tags; it never writes.
+Open Plant connection: enter the PLC IP and pick the protocol, then Test.
+Test only opens and closes a TCP connection. Bird Dog only reads tags.
 
   Rockwell (EtherNet/IP)
     Protocol: logix. Port 44818. Set the slot (usually 0 for CompactLogix,
@@ -95,16 +103,41 @@ Bird Dog only reads tags; it never writes.
     Same as above: opcua endpoint, or modbus port 502.
     Map the symbols from the PLCopen or .exp export.
 
-The computer must be on the same network as the PLC. For a real site, use a
-network path that is allowed to read the controller, and keep the machine
-offline from the internet if the site requires it.
+The computer must be able to reach the PLC. Keep the machine off the internet
+when the site requires that. Bird Dog does not open an outbound connection
+of its own.
+
+
+FIRMWARE / UPGRADE
+------------------
+Open Firmware in the page.
+
+It shows the running version, build, and which read drivers are installed.
+To bring an upgrade onto an air-gapped box, choose a .zip, .tar.gz, or .whl
+from this computer. You can paste the expected SHA-256. Bird Dog checks the
+checksum and the package manifest, then stages the file locally.
+
+Apply and Roll back update the upgrade ledger on this computer. They do not
+write to a PLC and they do not run the package. A wheel shows an offline
+pip command you can run yourself, then restart Bird Dog.
+
+Download diagnostics bundle saves a zip of status, history, and the field
+summary. Download update manifest saves the running version and driver list.
+
+
+THEME
+-----
+Light is for daylight and a job-site screen. Dark is for a control room.
+High contrast is remembered on this browser.
 
 
 TROUBLESHOOTING
 ---------------
   Page does not open: make sure the Bird Dog window is still running and
   nothing else uses port 4747.
-  "Ollama is not running": start Ollama, then refresh the page.
-  No model listed: run  ollama pull qwen2.5-coder:7b
-  Driver missing error: run  pip install -e ".[rockwell,siemens,modbus,opcua]"
-  inside the .venv.
+  Driver missing on a live read: install the extra inside .venv
+       pip install -e ".[rockwell,siemens,modbus,opcua]"
+  The core still traces logic and tags when those packages are absent.
+  Upgrade refused: the archive needs manifest.json with product bird-dog
+  or plc-bench, or it needs to be a plc-bench wheel. The checksum must match
+  when you enter one.

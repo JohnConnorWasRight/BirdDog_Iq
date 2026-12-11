@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "plc-bench"
-version = "0.2.0"
-description = "Bird Dog, a local read-only data center PLC agent"
+version = "0.3.0"
+description = "Bird Dog, standalone read-only PLC diagnostics for data centers"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"

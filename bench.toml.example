@@ -7,10 +7,6 @@ retention_days = 90
 deadband = 0
 rate_limit = 60
 
-[ollama]
-url = "http://127.0.0.1:11434"
-model = ""
-
 # Rockwell ControlLogix / CompactLogix. driver = "logix" (pylogix) or "plctag".
 [logix]
 host = ""

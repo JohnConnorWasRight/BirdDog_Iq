@@ -11,8 +11,6 @@ class Config:
     retention_days: int = 90
     deadband: float = 0.0
     rate_limit: int = 60
-    ollama_url: str = "http://127.0.0.1:11434"
-    ollama_model: str = ""
     logix_host: str = ""
     logix_slot: int = 0
     opcua_endpoint: str = ""
@@ -39,9 +37,6 @@ def load_config(path: Path | None = None) -> Config:
         deadband=float(raw.get("deadband", 0)),
         rate_limit=int(raw.get("rate_limit", 60)),
     )
-    ollama = raw.get("ollama") or {}
-    config.ollama_url = str(ollama.get("url", "http://127.0.0.1:11434"))
-    config.ollama_model = str(ollama.get("model", ""))
     logix = raw.get("logix") or {}
     config.logix_host = str(logix.get("host", ""))
     config.logix_slot = int(logix.get("slot", 0))
@@ -76,10 +71,6 @@ def save_config(path: Path, config: Config) -> None:
         f"retention_days = {int(config.retention_days)}",
         f"deadband = {float(config.deadband)}",
         f"rate_limit = {int(config.rate_limit)}",
-        "",
-        "[ollama]",
-        f"url = {_toml_string(config.ollama_url)}",
-        f"model = {_toml_string(config.ollama_model)}",
         "",
         "[logix]",
         f"host = {_toml_string(config.logix_host)}",
