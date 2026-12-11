@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FichDesc version="1">
+  <contentHeader>
+    <name>ChillerPermissive</name>
+  </contentHeader>
+  <variables>
+    <variable name="EPO_OK" typeName="EBOOL"><comment>EPO circuit healthy</comment></variable>
+    <variable name="CRAH_Airflow_OK" typeName="EBOOL"><comment>CRAH airflow proven</comment></variable>
+    <variable name="ATS_On_Utility" typeName="EBOOL"><comment>ATS closed on the utility source</comment></variable>
+    <variable name="Gen_Run_Latch" typeName="EBOOL"><comment>Sealed while the generator was running</comment></variable>
+    <variable name="Generator_Running" typeName="EBOOL"/>
+    <variable name="Gen_Reset_PB" typeName="EBOOL"><comment>Manual generator latch reset</comment></variable>
+    <variable name="Chiller_Permissive" typeName="EBOOL"/>
+    <variable name="Chilled_Water_Flow_OK" typeName="EBOOL"/>
+    <variable name="Source_Stable_DN" typeName="EBOOL"/>
+    <variable name="Source_Stable" typeName="EBOOL"/>
+    <variable name="Chiller_Ready" typeName="EBOOL"/>
+    <variable name="Chiller_Start_Cmd" typeName="EBOOL"/>
+    <variable name="Chiller_Run_Cmd" typeName="EBOOL"><comment>Chiller run command</comment></variable>
+  </variables>
+  <program>
+    <identProgram>Main</identProgram>
+    <STSource><![CDATA[IF EPO_OK AND CRAH_Airflow_OK AND ATS_On_Utility AND NOT Gen_Run_Latch THEN
+  Chiller_Permissive := TRUE;
+ELSE
+  Chiller_Permissive := FALSE;
+END_IF;
+IF Chiller_Permissive AND Chilled_Water_Flow_OK AND Source_Stable THEN
+  Chiller_Ready := TRUE;
+ELSE
+  Chiller_Ready := FALSE;
+END_IF;
+IF Chiller_Ready AND Chiller_Start_Cmd THEN
+  Chiller_Run_Cmd := TRUE;
+ELSE
+  Chiller_Run_Cmd := FALSE;
+END_IF;
+IF Generator_Running THEN
+  Gen_Run_Latch := TRUE;
+END_IF;
+IF ATS_On_Utility AND Gen_Reset_PB THEN
+  Gen_Run_Latch := FALSE;
+END_IF;
+IF Chiller_Permissive THEN
+  Source_Stable_DN := TRUE;
+ELSE
+  Source_Stable_DN := FALSE;
+END_IF;
+IF Source_Stable_DN THEN
+  Source_Stable := TRUE;
+ELSE
+  Source_Stable := FALSE;
+END_IF;]]></STSource>
+  </program>
+</FichDesc>

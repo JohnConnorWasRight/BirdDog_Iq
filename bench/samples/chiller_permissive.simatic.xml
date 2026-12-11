@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Document>
+  <SW.Blocks.FB ID="0">
+    <AttributeList>
+      <Name>ChillerPermissive</Name>
+      <ProgrammingLanguage>SCL</ProgrammingLanguage>
+    </AttributeList>
+    <ObjectList>
+      <SW.Blocks.CompileUnit ID="1" CompositionName="CompileUnits">
+        <AttributeList>
+          <NetworkSource>
+            <StructuredText xmlns="http://www.siemens.com/automation/Openness/SW/NetworkSource/StructuredText/v3">
+              <Token Text="IF EPO_OK AND CRAH_Airflow_OK AND ATS_On_Utility AND NOT Gen_Run_Latch THEN" />
+              <NewLine />
+              <Token Text="  Chiller_Permissive := TRUE;" />
+              <NewLine />
+              <Token Text="ELSE" />
+              <NewLine />
+              <Token Text="  Chiller_Permissive := FALSE;" />
+              <NewLine />
+              <Token Text="END_IF;" />
+              <NewLine />
+              <Token Text="IF Chiller_Permissive AND Chilled_Water_Flow_OK AND Source_Stable THEN" />
+              <NewLine />
+              <Token Text="  Chiller_Ready := TRUE;" />
+              <NewLine />
+              <Token Text="ELSE" />
+              <NewLine />
+              <Token Text="  Chiller_Ready := FALSE;" />
+              <NewLine />
+              <Token Text="END_IF;" />
+              <NewLine />
+              <Token Text="IF Chiller_Ready AND Chiller_Start_Cmd THEN" />
+              <NewLine />
+              <Token Text="  Chiller_Run_Cmd := TRUE;" />
+              <NewLine />
+              <Token Text="ELSE" />
+              <NewLine />
+              <Token Text="  Chiller_Run_Cmd := FALSE;" />
+              <NewLine />
+              <Token Text="END_IF;" />
+              <NewLine />
+              <Token Text="IF Generator_Running THEN" />
+              <NewLine />
+              <Token Text="  Gen_Run_Latch := TRUE;" />
+              <NewLine />
+              <Token Text="END_IF;" />
+              <NewLine />
+              <Token Text="IF ATS_On_Utility AND Gen_Reset_PB THEN" />
+              <NewLine />
+              <Token Text="  Gen_Run_Latch := FALSE;" />
+              <NewLine />
+              <Token Text="END_IF;" />
+              <NewLine />
+              <Token Text="IF Chiller_Permissive THEN" />
+              <NewLine />
+              <Token Text="  Source_Stable_DN := TRUE;" />
+              <NewLine />
+              <Token Text="ELSE" />
+              <NewLine />
+              <Token Text="  Source_Stable_DN := FALSE;" />
+              <NewLine />
+              <Token Text="END_IF;" />
+              <NewLine />
+              <Token Text="IF Source_Stable_DN THEN" />
+              <NewLine />
+              <Token Text="  Source_Stable := TRUE;" />
+              <NewLine />
+              <Token Text="ELSE" />
+              <NewLine />
+              <Token Text="  Source_Stable := FALSE;" />
+              <NewLine />
+              <Token Text="END_IF;" />
+              <NewLine />
+            </StructuredText>
+          </NetworkSource>
+          <Interface>
+            <Sections>
+              <Section Name="Static">
+
+                <Member Name="EPO_OK" Datatype="Bool"><Comment>EPO circuit healthy</Comment></Member>
+                <Member Name="CRAH_Airflow_OK" Datatype="Bool"><Comment>CRAH airflow proven</Comment></Member>
+                <Member Name="ATS_On_Utility" Datatype="Bool"><Comment>ATS closed on the utility source</Comment></Member>
+                <Member Name="Gen_Run_Latch" Datatype="Bool"><Comment>Sealed while the generator was running</Comment></Member>
+                <Member Name="Generator_Running" Datatype="Bool"/>
+                <Member Name="Gen_Reset_PB" Datatype="Bool"/>
+                <Member Name="Chiller_Permissive" Datatype="Bool"/>
+                <Member Name="Chilled_Water_Flow_OK" Datatype="Bool"/>
+                <Member Name="Source_Stable_DN" Datatype="Bool"/>
+                <Member Name="Source_Stable" Datatype="Bool"/>
+                <Member Name="Chiller_Ready" Datatype="Bool"/>
+                <Member Name="Chiller_Start_Cmd" Datatype="Bool"/>
+                <Member Name="Chiller_Run_Cmd" Datatype="Bool"><Comment>Chiller run command</Comment></Member>
+
+              </Section>
+            </Sections>
+          </Interface>
+        </AttributeList>
+      </SW.Blocks.CompileUnit>
+    </ObjectList>
+  </SW.Blocks.FB>
+</Document>

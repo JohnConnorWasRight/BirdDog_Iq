@@ -1,0 +1,12 @@
+[Unit]
+Description=Bird Dog
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=__BENCH_ROOT__
+ExecStart=__BENCH_ROOT__/.venv/bin/bench --host 127.0.0.1 --port 4747
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

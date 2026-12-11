@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project xmlns="http://www.plcopen.org/xml/tc6_0201">
+  <types>
+    <pous>
+      <pou name="ChillerPermissive" pouType="program">
+        <interface>
+          <localVars>
+            <variable name="EPO_OK"><type><BOOL/></type><documentation>EPO circuit healthy</documentation></variable>
+            <variable name="CRAH_Airflow_OK"><type><BOOL/></type><documentation>CRAH airflow proven</documentation></variable>
+            <variable name="ATS_On_Utility"><type><BOOL/></type><documentation>ATS closed on the utility source</documentation></variable>
+            <variable name="Gen_Run_Latch"><type><BOOL/></type><documentation>Sealed while the generator was running</documentation></variable>
+            <variable name="Generator_Running"><type><BOOL/></type></variable>
+            <variable name="Gen_Reset_PB"><type><BOOL/></type><documentation>Manual generator latch reset</documentation></variable>
+            <variable name="Chiller_Permissive"><type><BOOL/></type></variable>
+            <variable name="Chilled_Water_Flow_OK"><type><BOOL/></type><documentation>Chilled water flow proven</documentation></variable>
+            <variable name="Source_Stable_DN"><type><BOOL/></type></variable>
+            <variable name="Source_Stable"><type><BOOL/></type></variable>
+            <variable name="Chiller_Ready"><type><BOOL/></type></variable>
+            <variable name="Chiller_Start_Cmd"><type><BOOL/></type></variable>
+            <variable name="Chiller_Run_Cmd"><type><BOOL/></type><documentation>Chiller run command</documentation></variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">IF EPO_OK AND CRAH_Airflow_OK AND ATS_On_Utility AND NOT Gen_Run_Latch THEN
+  Chiller_Permissive := TRUE;
+ELSE
+  Chiller_Permissive := FALSE;
+END_IF;
+IF Chiller_Permissive AND Chilled_Water_Flow_OK AND Source_Stable THEN
+  Chiller_Ready := TRUE;
+ELSE
+  Chiller_Ready := FALSE;
+END_IF;
+IF Chiller_Ready AND Chiller_Start_Cmd THEN
+  Chiller_Run_Cmd := TRUE;
+ELSE
+  Chiller_Run_Cmd := FALSE;
+END_IF;
+IF Generator_Running THEN
+  Gen_Run_Latch := TRUE;
+END_IF;
+IF ATS_On_Utility AND Gen_Reset_PB THEN
+  Gen_Run_Latch := FALSE;
+END_IF;
+IF Chiller_Permissive THEN
+  Source_Stable_DN := TRUE;
+ELSE
+  Source_Stable_DN := FALSE;
+END_IF;
+IF Source_Stable_DN THEN
+  Source_Stable := TRUE;
+ELSE
+  Source_Stable := FALSE;
+END_IF;</xhtml>
+          </ST>
+        </body>
+      </pou>
+    </pous>
+  </types>
+</project>

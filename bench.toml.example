@@ -1,0 +1,39 @@
+# Copy to bench.toml next to the process, or use the connection form on the page.
+# driver = "none" until a real controller is configured. The optional chiller
+# sample is loaded from the page and is not a live plant.
+
+driver = "none"
+retention_days = 90
+deadband = 0
+rate_limit = 60
+
+[ollama]
+url = "http://127.0.0.1:11434"
+model = ""
+
+# Rockwell ControlLogix / CompactLogix. driver = "logix" (pylogix) or "plctag".
+[logix]
+host = ""
+slot = 0
+
+# Siemens, Schneider, or CODESYS when the CPU serves OPC UA. driver = "opcua"
+[opcua]
+endpoint = ""
+
+[opcua.nodes]
+
+# Siemens S7comm. driver = "s7". Prefer OPC UA on S7-1200/1500.
+[s7]
+host = ""
+rack = 0
+slot = 1
+
+[s7.tags]
+
+# Schneider or CODESYS Modbus TCP. driver = "modbus"
+[modbus]
+host = ""
+port = 502
+unit = 1
+
+[modbus.tags]

@@ -1,0 +1,8 @@
+services:
+  bench:
+    build: .
+    ports:
+      - "4747:4747"
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

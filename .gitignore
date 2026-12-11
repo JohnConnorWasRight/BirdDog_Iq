@@ -1,0 +1,14 @@
+.venv/
+*.egg-info/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+data/
+dist/
+bench.toml
+*.db
+.bench/
+
+node_modules/
+.next/
+*.tsbuildinfo

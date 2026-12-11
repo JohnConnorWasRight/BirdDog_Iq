@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<RSLogix5000Content SchemaRevision="1.0" SoftwareRevision="32.00" TargetName="ChillerPermissive" TargetType="Controller" ContainsContext="true">
+  <Controller Use="Target" Name="ChillerPermissive">
+    <Tags>
+      <Tag Name="EPO_OK" TagType="Base" DataType="BOOL">
+        <Description>EPO circuit healthy</Description>
+        <Data>1</Data>
+      </Tag>
+      <Tag Name="CRAH_Airflow_OK" TagType="Base" DataType="BOOL">
+        <Description>CRAH airflow proven</Description>
+        <Data>1</Data>
+      </Tag>
+      <Tag Name="ATS_On_Utility" TagType="Base" DataType="BOOL">
+        <Description>ATS closed on the utility source</Description>
+        <Data>1</Data>
+      </Tag>
+      <Tag Name="Gen_Run_Latch" TagType="Base" DataType="BOOL">
+        <Description>Sealed while the generator was running</Description>
+        <Data>1</Data>
+      </Tag>
+      <Tag Name="Generator_Running" TagType="Base" DataType="BOOL">
+        <Description>Generator running</Description>
+        <Data>0</Data>
+      </Tag>
+      <Tag Name="Gen_Reset_PB" TagType="Base" DataType="BOOL">
+        <Description>Manual generator latch reset</Description>
+        <Data>0</Data>
+      </Tag>
+      <Tag Name="Chiller_Permissive" TagType="Base" DataType="BOOL">
+        <Description>Chiller start conditions met</Description>
+        <Data>0</Data>
+      </Tag>
+      <Tag Name="Chilled_Water_Flow_OK" TagType="Base" DataType="BOOL">
+        <Description>Chilled water flow proven</Description>
+        <Data>1</Data>
+      </Tag>
+      <Tag Name="Source_Stable_DN" TagType="Base" DataType="BOOL">
+        <Description>Source-stable timer done</Description>
+        <Data>0</Data>
+      </Tag>
+      <Tag Name="Source_Stable" TagType="Base" DataType="BOOL">
+        <Description>Utility source stable after transfer</Description>
+        <Data>0</Data>
+      </Tag>
+      <Tag Name="Chiller_Ready" TagType="Base" DataType="BOOL">
+        <Description>Chiller permitted to start</Description>
+        <Data>0</Data>
+      </Tag>
+      <Tag Name="Chiller_Start_Cmd" TagType="Base" DataType="BOOL">
+        <Description>Operator chiller start command</Description>
+        <Data>1</Data>
+      </Tag>
+      <Tag Name="Chiller_Run_Cmd" TagType="Base" DataType="BOOL">
+        <Description>Chiller run command</Description>
+        <Data>0</Data>
+      </Tag>
+    </Tags>
+    <Programs>
+      <Program Name="ChillerPermissive">
+        <Routines>
+          <Routine Name="Main" Type="RLL">
+            <RLLContent>
+              <Rung Number="0" Type="N">
+                <Comment>Chiller permissive. The generator run latch has to be off.</Comment>
+                <Text>XIC(EPO_OK)XIC(CRAH_Airflow_OK)XIC(ATS_On_Utility)XIO(Gen_Run_Latch)OTE(Chiller_Permissive);</Text>
+              </Rung>
+              <Rung Number="1" Type="N">
+                <Comment>Chiller ready. Flow and a stable utility source are required.</Comment>
+                <Text>XIC(Chiller_Permissive)XIC(Chilled_Water_Flow_OK)XIC(Source_Stable)OTE(Chiller_Ready);</Text>
+              </Rung>
+              <Rung Number="2" Type="N">
+                <Comment>Chiller run command.</Comment>
+                <Text>XIC(Chiller_Ready)XIC(Chiller_Start_Cmd)OTE(Chiller_Run_Cmd);</Text>
+              </Rung>
+              <Rung Number="3" Type="N">
+                <Comment>Seal the latch while the generator runs.</Comment>
+                <Text>XIC(Generator_Running)OTL(Gen_Run_Latch);</Text>
+              </Rung>
+              <Rung Number="4" Type="N">
+                <Comment>Unlatch only if reset is pressed after the ATS is back on utility.</Comment>
+                <Text>XIC(ATS_On_Utility)XIC(Gen_Reset_PB)OTU(Gen_Run_Latch);</Text>
+              </Rung>
+            </RLLContent>
+          </Routine>
+          <Routine Name="SourceStable" Type="RLL">
+            <RLLContent>
+              <Rung Number="0" Type="N">
+                <Comment>Source-stable timer follows the chiller permissive in this optional sample.</Comment>
+                <Text>XIC(Chiller_Permissive)OTE(Source_Stable_DN);</Text>
+              </Rung>
+              <Rung Number="1" Type="N">
+                <Comment>Utility source stable after transfer.</Comment>
+                <Text>XIC(Source_Stable_DN)OTE(Source_Stable);</Text>
+              </Rung>
+            </RLLContent>
+          </Routine>
+        </Routines>
+      </Program>
+    </Programs>
+  </Controller>
+</RSLogix5000Content>

@@ -1,0 +1,110 @@
+BIRD DOG - SETUP INSTRUCTIONS
+=============================
+
+Bird Dog is a local, read-only agent for data center PLC commissioning and
+troubleshooting. It reads exported PLC programs, live tags, and its own local
+historian, and answers in plain English using a local Ollama model.
+It never writes to, forces, or downloads to a controller.
+
+You need:
+  - Python 3.11 or newer  (https://www.python.org/downloads/)
+  - Ollama                (https://ollama.com/download)
+  - Internet for the first install only. After that it runs offline.
+
+
+WINDOWS
+-------
+1. Unzip bird-dog.zip to a folder, for example C:\BirdDog.
+2. Double-click install-and-run.bat.
+   It finds Python, creates .venv, installs Bird Dog with all four live PLC
+   drivers (Rockwell, Siemens, Modbus, OPC UA), checks Ollama and the model,
+   starts Bird Dog, and opens http://127.0.0.1:4747 in your browser.
+3. If Ollama is missing, install it from https://ollama.com/download, then run:
+       ollama pull qwen2.5-coder:7b
+   and double-click install-and-run.bat again.
+4. To start it again later, double-click install-and-run.bat
+   (or scripts\run_win.bat after it has been installed once).
+
+Manual alternative (PowerShell, in the unzipped folder):
+       py -3 -m venv .venv
+       .venv\Scripts\pip install -e ".[rockwell,siemens,modbus,opcua]"
+       .venv\Scripts\bench
+   Then open http://127.0.0.1:4747.
+
+
+MAC
+---
+1. Unzip bird-dog.zip and open Terminal in that folder.
+2. Run:
+       chmod +x scripts/install_mac.sh scripts/run_mac.sh
+       scripts/install_mac.sh
+       scripts/run_mac.sh
+   install_mac.sh creates .venv and installs Bird Dog. To get all four live
+   PLC drivers, also run:
+       .venv/bin/pip install -e '.[rockwell,siemens,modbus,opcua]'
+3. If Ollama is missing, install it from https://ollama.com/download/mac
+   (or: brew install ollama), then run:
+       ollama pull qwen2.5-coder:7b
+4. Open http://127.0.0.1:4747.
+   To start it again later: scripts/run_mac.sh
+
+
+WHICH OLLAMA MODEL TO PULL
+--------------------------
+  Standard laptops (CPU, 16-32 GB RAM):   ollama pull qwen2.5-coder:7b
+  Computers with a 12-16 GB+ GPU:        ollama pull qwen2.5-coder:14b
+  Computers with a 24 GB+ GPU:           ollama pull qwen2.5-coder:32b
+
+Bird Dog's model picker lists whatever Ollama has installed. If more than one
+is installed, pick the largest your machine runs comfortably.
+Check installed models with:  ollama list
+
+
+LOAD THE PLC PROGRAM
+--------------------
+Drop an exported program onto the page (files over 1.5 MB are refused):
+  Rockwell ControlLogix / CompactLogix : .L5X  (export from Studio 5000)
+  Siemens S7 (TIA Portal)              : .scl / .st, or SimaticML .xml
+  Schneider Electric                   : .xef
+  CODESYS                              : .st, PLCopen .xml, .exp
+
+
+CONNECT READ-ONLY TO A LIVE PLC
+-------------------------------
+Use the PLC connection panel on the page: enter the PLC IP and pick the
+protocol, then click Test. Test only opens and closes a TCP connection.
+Bird Dog only reads tags; it never writes.
+
+  Rockwell (EtherNet/IP)
+    Protocol: logix. Port 44818. Set the slot (usually 0 for CompactLogix,
+    the processor slot for ControlLogix). Tags are read by the names in the L5X.
+
+  Siemens (S7comm or OPC UA)
+    S7comm: protocol s7, port 102, rack 0, slot 1 (typical).
+    Map tags like  Gen_Run_Latch = DB10.DBX0.0
+    On S7-1200/1500 prefer OPC UA. S7comm needs PUT/GET enabled and cannot
+    read optimized data blocks.
+    OPC UA: protocol opcua, endpoint like opc.tcp://192.168.1.10:4840
+    Map tags like  Gen_Run_Latch = ns=3;s=Gen_Run_Latch
+
+  Schneider Electric (Modbus TCP or OPC UA)
+    Modbus TCP: protocol modbus, port 502, unit 1.
+    Modbus addresses look like coil:0, discrete:10, holding:4, input:2.
+
+  CODESYS (OPC UA or Modbus TCP)
+    Same as above: opcua endpoint, or modbus port 502.
+    Map the symbols from the PLCopen or .exp export.
+
+The computer must be on the same network as the PLC. For a real site, use a
+network path that is allowed to read the controller, and keep the machine
+offline from the internet if the site requires it.
+
+
+TROUBLESHOOTING
+---------------
+  Page does not open: make sure the Bird Dog window is still running and
+  nothing else uses port 4747.
+  "Ollama is not running": start Ollama, then refresh the page.
+  No model listed: run  ollama pull qwen2.5-coder:7b
+  Driver missing error: run  pip install -e ".[rockwell,siemens,modbus,opcua]"
+  inside the .venv.
